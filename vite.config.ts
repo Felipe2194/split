@@ -4,11 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// `npm run dev:https` serves over HTTPS (self-signed): phones only offer the contact picker on HTTPS.
-const https = process.env.HTTPS === '1'
-
-export default defineConfig({
-  plugins: [react(), tailwindcss(), ...(https ? [basicSsl()] : [])],
+// `npm run dev:https` serves over HTTPS with a self-signed certificate, so a phone on the same Wi-Fi can try the contact picker.
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), ...(mode === 'https' ? [basicSsl()] : [])],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: { host: true },
-})
+}))

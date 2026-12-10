@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CURRENCY, DECIMAL, GROUP, LOCALE, t } from './i18n'
 
 export const ME = 'me'
 /** A phone that never opened Split: it asks the person's name and starts with no examples. */
@@ -89,9 +90,9 @@ export function usePersisted<T>(key: string, initial: T) {
 
 export function money(n: number, opts: { sign?: boolean } = {}) {
   const abs = Math.abs(n)
-  const s = new Intl.NumberFormat('es-AR', {
+  const s = new Intl.NumberFormat(LOCALE, {
     style: 'currency',
-    currency: 'ARS',
+    currency: CURRENCY,
     minimumFractionDigits: abs % 1 ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(abs)
@@ -156,9 +157,9 @@ export function dayLabel(ts: number) {
   const d = new Date(ts)
   const today = new Date()
   const diff = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / DAY)
-  if (diff === 0) return 'Hoy'
-  if (diff === 1) return 'Ayer'
-  return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+  if (diff === 0) return t('Hoy')
+  if (diff === 1) return t('Ayer')
+  return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })
 }
 
 export const initials = (name: string) =>
@@ -171,19 +172,18 @@ export const initials = (name: string) =>
 
 /** Reads "50000", "50.000", "50k" or "50 mil" as pesos. */
 export function parseMoney(input: string) {
-  const t = input.trim().toLowerCase()
-  const thousands = /(k|mil)\s*$/.test(t)
-  const n = parseFloat(t.replace(/[^\d,]/g, '').replace(',', '.'))
+  const s = input.trim().toLowerCase()
+  const thousands = /(k|mil)\s*$/.test(s)
+  const n = parseFloat(s.split(DECIMAL).map((part) => part.replace(/\D/g, '')).slice(0, 2).join('.'))
   if (!isFinite(n)) return 0
   return Math.round(thousands ? n * 1000 : n)
 }
 
-/** Writes an amount as it is typed with thousands dots: "100000" → "100.000", "1500,5" → "1.500,5". */
+/** Writes an amount as it is typed, grouped as the phone's country does: "100000" → "100.000" in Argentina, "100,000" in the US. */
 export function formatAmountInput(input: string) {
-  const clean = input.replace(/[^\d,]/g, '')
-  const [int, ...rest] = clean.split(',')
-  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-  return rest.length ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
+  const [int, ...rest] = input.split(DECIMAL).map((part) => part.replace(/\D/g, ''))
+  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, GROUP)
+  return rest.length ? `${grouped}${DECIMAL}${rest.join('').slice(0, 2)}` : grouped
 }
 
 type Transfer = { from: string; to: string; amount: number }
@@ -210,12 +210,12 @@ export function billMessage(e: Pick<Expense, 'title' | 'icon' | 'participants' |
   const transfers = billTransfers(e)
   return [
     `${e.icon} ${e.title} · ${money(totalOf(e))}`,
-    `${n} personas · ${money(each)} c/u`,
+    t('{n} personas · {each} c/u', { n, each: money(each) }),
     '',
-    'Lo que puso cada uno:',
+    t('Lo que puso cada uno:'),
     ...[...put].map(([id, p]) => `• ${named(id)}: ${money(p.amount)}${p.notes.length ? ` (${p.notes.join(', ')})` : ''}`),
     '',
-    transfers.length ? 'Para quedar a mano:' : 'Ya estamos todos a mano 🙌',
-    ...transfers.map((t) => `• ${named(t.from)} le transfiere ${money(t.amount)} a ${named(t.to)}`),
+    transfers.length ? t('Para quedar a mano:') : t('Ya estamos todos a mano 🙌'),
+    ...transfers.map((x) => t('• {from} le transfiere {amount} a {to}', { from: named(x.from), amount: money(x.amount), to: named(x.to) })),
   ].join('\n')
 }

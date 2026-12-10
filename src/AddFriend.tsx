@@ -4,6 +4,8 @@ import { toast } from '@/components/liquid-glass/glass-toast'
 import { Avatar } from './Avatar'
 import { usePersisted, type Friend } from './data'
 import { type Contact, fold, matches, parseVCards } from './vcard'
+import { LOCALE, plural, t } from './i18n'
+import { isIOS } from './install'
 import { useLockPageScroll, useVisibleViewport } from './viewport'
 
 export type NewFriend = Contact
@@ -12,7 +14,6 @@ export type NewFriend = Contact
 type ContactsManager = { select: (props: ('name' | 'tel')[], opts?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
 const contacts = (navigator as Navigator & { contacts?: ContactsManager }).contacts
 export const canPickContacts = !!contacts && 'ContactsManager' in window
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 /** Chrome on Android shows the whole address book, searchable and multi-select: no file needed there. */
 const nativeFirst = canPickContacts && !isIOS
 
@@ -60,11 +61,11 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
   const importFile = async (file: File) => {
     const list = parseVCards(await file.text())
     if (!list.length) {
-      toast.error('No encontré contactos en ese archivo', { description: 'Tiene que ser el .vcf exportado desde Contactos' })
+      toast.error(t('No encontré contactos en ese archivo'), { description: t('Tiene que ser el .vcf exportado desde Contactos') })
       return
     }
     setAgenda(list)
-    toast.success(`${list.length.toLocaleString('es-AR')} contactos importados`, { description: 'Buscá y tocá a tus amigos para sumarlos' })
+    toast.success(t('{n} contactos importados', { n: list.length.toLocaleString(LOCALE) }), { description: t('Buscá y tocá a tus amigos para sumarlos') })
   }
 
   const pickFromPhone = async () => {
@@ -76,7 +77,7 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
         close()
       }
     } catch {
-      toast.error('No se pudo abrir tus contactos')
+      toast.error(t('No se pudo abrir tus contactos'))
     }
   }
 
@@ -105,7 +106,7 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
   )
 
   return (
-    <div className="fixed inset-x-0 z-50" style={{ top: vp.top, height: vp.height }} role="dialog" aria-modal="true" aria-label="Agregar amigos">
+    <div className="fixed inset-x-0 z-50" style={{ top: vp.top, height: vp.height }} role="dialog" aria-modal="true" aria-label={t('Agregar amigos')}>
       <div className="absolute inset-0 bg-black/60 transition-opacity duration-200" style={{ opacity: shown ? 1 : 0 }} onClick={close} />
       <div
         className={`absolute inset-x-0 bottom-0 mx-auto flex max-w-[480px] flex-col overflow-hidden bg-[#0d0b13] bg-[radial-gradient(90%_40%_at_50%_0%,rgba(124,58,237,.25),transparent_70%)] text-white ring-1 ring-violet-300/[.12] transition-transform duration-300 ease-out ${vp.keyboard ? 'top-0' : 'top-[max(env(safe-area-inset-top),12px)] rounded-t-[32px]'}`}
@@ -113,18 +114,18 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
       >
         <div className="flex items-start gap-3 px-5 pt-5">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[22px] font-bold tracking-tight">Agregar amigos</h2>
+            <h2 className="text-[22px] font-bold tracking-tight">{t('Agregar amigos')}</h2>
             <p className="text-[13px] text-white/45">
               {empty ? (
-                'Traé tu agenda una vez y elegí a todos juntos.'
+                t('Traé tu agenda una vez y elegí a todos juntos.')
               ) : (
                 <>
-                  {agenda.length.toLocaleString('es-AR')} contactos · {importLink('Actualizar agenda')}
+                  {t('{n} contactos', { n: agenda.length.toLocaleString(LOCALE) })} · {importLink(t('Actualizar agenda'))}
                 </>
               )}
             </p>
           </div>
-          <button onClick={close} aria-label="Cerrar" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/70 active:scale-90">
+          <button onClick={close} aria-label={t('Cerrar')} className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/70 active:scale-90">
             <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
               <path d="M2 2l8 8M10 2l-8 8" />
             </svg>
@@ -143,7 +144,7 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
             enterKeyHint="search"
             autoComplete="off"
             autoCapitalize="words"
-            placeholder={empty ? 'O escribí un nombre' : 'Buscar contacto o escribir un nombre'}
+            placeholder={empty ? t('O escribí un nombre') : t('Buscar contacto o escribir un nombre')}
             className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-white/35"
           />
         </label>
@@ -154,12 +155,12 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
 
           {empty && nativeFirst ? (
             <div className="mx-5 mt-3 rounded-3xl bg-white/[.04] p-5 ring-1 ring-white/[.06]">
-              <p className="text-[17px] font-semibold">Elegí desde tus contactos</p>
-              <p className="mt-1 text-[14px] text-white/55">Se abre tu agenda completa: buscá por nombre y marcá a todos los que quieras de una vez.</p>
+              <p className="text-[17px] font-semibold">{t('Elegí desde tus contactos')}</p>
+              <p className="mt-1 text-[14px] text-white/55">{t('Se abre tu agenda completa: buscá por nombre y marcá a todos los que quieras de una vez.')}</p>
               <GlassButton size="lg" material="tinted" pull={false} className="mt-4 w-full bg-violet-600 text-white" onClick={pickFromPhone}>
-                Abrir mis contactos
+                {t('Abrir mis contactos')}
               </GlassButton>
-              <p className="mt-3 text-center text-[12px] text-white/35">¿No te funciona? {importLink('Importá la agenda como archivo .vcf')}</p>
+              <p className="mt-3 text-center text-[12px] text-white/35">{t('¿No te funciona?')} {importLink(t('Importá la agenda como archivo .vcf'))}</p>
             </div>
           ) : empty ? (
             <div className="mx-5 mt-3 rounded-3xl bg-white/[.04] p-5 ring-1 ring-white/[.06]">
@@ -170,8 +171,8 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
                   <path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3" />
                 </svg>
               </div>
-              <p className="mt-3 text-[17px] font-semibold">Todos tus contactos, para buscarlos acá</p>
-              <p className="mt-1 text-[14px] text-white/55">Exportá tu agenda una sola vez como archivo y elegila. Queda guardada solo en este teléfono.</p>
+              <p className="mt-3 text-[17px] font-semibold">{t('Todos tus contactos, para buscarlos acá')}</p>
+              <p className="mt-1 text-[14px] text-white/55">{t('Exportá tu agenda una sola vez como archivo y elegila. Queda guardada solo en este teléfono.')}</p>
               <ol className="mt-3 flex flex-col gap-1.5 text-[14px] text-white/75">
                 {[
                   ...(isIOS
@@ -181,16 +182,16 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
                 ].map((s, i, all) => (
                   <li key={s} className="flex gap-2.5">
                     <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${i === all.length - 1 ? 'bg-violet-500' : 'bg-white/10'}`}>{i + 1}</span>
-                    {s}
+                    {t(s)}
                   </li>
                 ))}
               </ol>
               <GlassButton size="lg" material="tinted" pull={false} className="mt-4 w-full bg-violet-600 text-white" onClick={() => fileRef.current?.click()}>
-                Importar agenda
+                {t('Importar agenda')}
               </GlassButton>
               {canPickContacts && (
                 <button onClick={pickFromPhone} className="mx-auto mt-3 block text-[14px] font-medium text-violet-300 active:text-white">
-                  O elegir algunos desde el teléfono
+                  {t('O elegir algunos desde el teléfono')}
                 </button>
               )}
             </div>
@@ -198,12 +199,12 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
             <>
               {results.slice(0, SHOWN).map((c) => {
                 const already = inGroup.has(fold(c.name))
-                return <Row key={keyOf(c)} contact={c} on={picked.has(keyOf(c))} disabled={already} hint={already ? 'Ya está en tu grupo' : c.phone} onClick={() => toggle(c)} />
+                return <Row key={keyOf(c)} contact={c} on={picked.has(keyOf(c))} disabled={already} hint={already ? t('Ya está en tu grupo') : c.phone} onClick={() => toggle(c)} />
               })}
               {results.length > 0 && manualRow}
-              {results.length > SHOWN && <p className="px-5 py-4 text-center text-[13px] text-white/35">Y {(results.length - SHOWN).toLocaleString('es-AR')} más: escribí para encontrarlos.</p>}
-              {query && results.length === 0 && <p className="px-5 py-6 text-center text-[14px] text-white/40">No está en tu agenda: sumalo a mano tocando arriba.</p>}
-              {!query && <p className="px-5 pt-3 text-center text-[12px] text-white/30">¿Te falta alguien? {importLink('Actualizá la agenda')}</p>}
+              {results.length > SHOWN && <p className="px-5 py-4 text-center text-[13px] text-white/35">{t('Y {n} más: escribí para encontrarlos.', { n: (results.length - SHOWN).toLocaleString(LOCALE) })}</p>}
+              {query && results.length === 0 && <p className="px-5 py-6 text-center text-[14px] text-white/40">{t('No está en tu agenda: sumalo a mano tocando arriba.')}</p>}
+              {!query && <p className="px-5 pt-3 text-center text-[12px] text-white/30">{t('¿Te falta alguien?')} {importLink(t('Actualizá la agenda'))}</p>}
             </>
           )}
         </div>
@@ -212,7 +213,7 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
           <div className="shrink-0 animate-rise border-t border-white/[.06] px-5 pt-3" style={{ paddingBottom: vp.keyboard ? 12 : 'max(1rem, env(safe-area-inset-bottom))' }}>
             <div className="mb-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {[...picked.values()].map((c) => (
-                <button key={keyOf(c)} onClick={() => toggle(c)} aria-label={`Quitar a ${c.name}`} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-violet-500/20 pr-2.5 pl-1 text-[13px] font-medium text-violet-100">
+                <button key={keyOf(c)} onClick={() => toggle(c)} aria-label={t('Quitar a {name}', { name: c.name })} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-violet-500/20 pr-2.5 pl-1 text-[13px] font-medium text-violet-100">
                   <Avatar friend={{ id: '', name: c.name, hue: hueOf(c.name) }} size={24} />
                   {c.name.split(' ')[0]}
                   <span className="text-violet-300/70">×</span>
@@ -220,7 +221,7 @@ function ContactsSheet({ onClose, onAdd, friends }: { onClose: () => void; onAdd
               ))}
             </div>
             <GlassButton size="lg" material="tinted" pull={false} className="w-full bg-violet-600 text-white" onClick={add}>
-              {picked.size === 1 ? 'Agregar 1 amigo' : `Agregar ${picked.size} amigos`}
+              {plural(picked.size, 'Agregar {n} amigo', 'Agregar {n} amigos')}
             </GlassButton>
           </div>
         )}
@@ -250,7 +251,7 @@ function Row({ contact, hint, on, disabled, manual, onClick }: { contact: Contac
         <Avatar friend={{ id: '', name: contact.name, hue: hueOf(contact.name) }} size={40} />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-medium">{manual ? `Agregar “${contact.name}” a mano` : contact.name}</span>
+        <span className="block truncate text-[16px] font-medium">{manual ? t('Agregar “{name}” a mano', { name: contact.name }) : contact.name}</span>
         {hint && <span className="block truncate text-[12px] text-white/40">{hint}</span>}
       </span>
       {!disabled && !manual && (

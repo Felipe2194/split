@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { initials, type Friend } from './data'
+import { t } from './i18n'
 
 export function Avatar({ friend, size = 44, className = '', style }: { friend: Friend | 'me'; size?: number; className?: string; style?: CSSProperties }) {
   const me = friend === 'me'
@@ -17,7 +18,7 @@ export function Avatar({ friend, size = 44, className = '', style }: { friend: F
         ...style,
       }}
     >
-      {me ? 'Yo' : initials(friend.name)}
+      {me ? t('Yo') : initials(friend.name)}
     </div>
   )
 }

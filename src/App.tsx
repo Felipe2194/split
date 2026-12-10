@@ -31,6 +31,8 @@ import {
 import { shareText } from './share'
 import { GooFilter, SplitSheet } from './SplitSheet'
 import { Welcome } from './Welcome'
+import { LOCALE, plural, t } from './i18n'
+import { useInstall } from './install'
 
 type View = 'gastos' | 'cuentas' | 'amigos'
 const ICONS = ['🍽️', '☕', '🍕', '🍺', '🛒', '🚕', '🏠', '🎟️', '✈️', '🎁']
@@ -65,19 +67,19 @@ export default function App() {
     }
     setFriends(next)
     const added = next.length - friends.length
-    if (added) toast.success(added === 1 ? `${list[0].name} se sumó al grupo` : `Se sumaron ${added} amigos`)
+    if (added) toast.success(added === 1 ? t('{name} se sumó al grupo', { name: list[0].name }) : t('Se sumaron {n} amigos', { n: added }))
     friendWaiter.current?.(ids)
     friendWaiter.current = null
   }
 
   const people = useMemo(() => [ME, ...friends.map((f) => f.id)], [friends])
   const person = (id: string): Person => (id === ME ? ME : (friends.find((f) => f.id === id) ?? { id, name: '?', hue: 0 }))
-  const nameOf = (id: string) => (id === ME ? 'Vos' : (friends.find((f) => f.id === id)?.name ?? '?'))
+  const nameOf = (id: string) => (id === ME ? t('Vos') : (friends.find((f) => f.id === id)?.name ?? '?'))
   const whoPaid = (e: Expense) => {
     const ids = [...new Set(e.contributions.map((c) => c.person))]
-    if (ids.length <= 1) return ids[0] === ME ? 'Pagaste vos' : `Pagó ${nameOf(ids[0] ?? e.payer)}`
+    if (ids.length <= 1) return ids[0] === ME ? t('Pagaste vos') : t('Pagó {name}', { name: nameOf(ids[0] ?? e.payer) })
     const names = ids.map(nameOf)
-    return `Pusieron ${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+    return t('Pusieron {names}', { names: new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format(names) })
   }
 
   const bal = useMemo(() => balances(people, expenses, payments), [people, expenses, payments])
@@ -92,10 +94,10 @@ export default function App() {
         <Welcome
           onDone={(name) => {
             setMyName(name)
-            setTimeout(() => toast.success(`¡Hola, ${name}!`, { description: friends.length ? 'Tus cuentas siguen acá' : 'Empezá sumando a tus amigos' }), 300)
+            setTimeout(() => toast.success(t('¡Hola, {name}!', { name }), { description: friends.length ? t('Tus cuentas siguen acá') : t('Empezá sumando a tus amigos') }), 300)
           }}
         />
-        <GlassToaster gather={false} side="top" align="center" title="Avisos" labels={{ less: 'Ver menos', clear: 'Borrar' }} />
+        <GlassToaster gather={false} side="top" align="center" title={t('Avisos')} labels={{ less: t('Ver menos'), clear: t('Borrar') }} />
       </>
     )
 
@@ -105,43 +107,45 @@ export default function App() {
       <GooFilter />
 
       <header className="flex items-center gap-3 px-5 pt-2">
-        <button onClick={() => setRenaming(true)} aria-label={`Tu nombre: ${myName}. Cambiar`} className="rounded-full transition active:scale-90">
+        <button onClick={() => setRenaming(true)} aria-label={t('Tu nombre: {name}. Cambiar', { name: myName })} className="rounded-full transition active:scale-90">
           <Avatar friend={ME} size={40} />
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="bg-linear-to-r from-white to-violet-300 bg-clip-text text-[26px] leading-tight font-extrabold tracking-tight text-transparent">Split</h1>
-          <p className="truncate text-[12px] text-white/40">Hola, {myName}</p>
+          <p className="truncate text-[12px] text-white/40">{t('Hola, {name}', { name: myName })}</p>
         </div>
       </header>
 
       <section className="mx-5 mt-5 grid grid-cols-2 gap-3">
         <Stat
-          label={mine > 0 ? 'Te deben' : mine < 0 ? 'Debés' : 'Tu saldo'}
+          label={mine > 0 ? t('Te deben') : mine < 0 ? t('Debés') : t('Tu saldo')}
           value={money(Math.abs(mine))}
           tone={mine > 0 ? 'text-violet-300' : mine < 0 ? 'text-rose-400' : ''}
-          hint={mine === 0 ? 'Estás a mano' : 'Ver en Cuentas'}
+          hint={mine === 0 ? t('Estás a mano') : t('Ver en Cuentas')}
         />
-        <Stat label="Gasto del grupo" value={money(total)} hint={`${expenses.length} gasto${expenses.length === 1 ? '' : 's'}`} />
+        <Stat label={t('Gasto del grupo')} value={money(total)} hint={plural(expenses.length, '{n} gasto', '{n} gastos')} />
       </section>
 
       <div className="mt-5 px-5">
         <GlassTabs
-          aria-label="Sección"
+          aria-label={t('Sección')}
           value={view}
           onValueChange={(v) => setView(v as View)}
           className="w-full [&>[role=radio]]:flex-1"
           highlightClassName="bg-linear-to-b from-violet-500 to-violet-700 shadow-[0_4px_16px_-4px_rgba(139,92,246,.7)]"
           options={[
-            { value: 'gastos', label: 'Gastos' },
-            { value: 'cuentas', label: `Cuentas${transfers.length ? ` · ${transfers.length}` : ''}` },
-            { value: 'amigos', label: 'Amigos' },
+            { value: 'gastos', label: t('Gastos') },
+            { value: 'cuentas', label: `${t('Cuentas')}${transfers.length ? ` · ${transfers.length}` : ''}` },
+            { value: 'amigos', label: t('Amigos') },
           ]}
         />
       </div>
 
+      {view === 'gastos' && <InstallBanner />}
+
       {view === 'gastos' && (
         <ul className="mt-3">
-          {expenses.length === 0 && <Empty>Cargá el primer gasto con el botón de abajo.</Empty>}
+          {expenses.length === 0 && <Empty>{t('Cargá el primer gasto con el botón de abajo.')}</Empty>}
           {expenses.map((e) => {
             const split = e.participants.length > 1
             return (
@@ -168,11 +172,11 @@ export default function App() {
                             <Avatar key={id} friend={person(id)} size={18} className="ring-2 ring-[#09080d]" />
                           ))}
                         </div>
-                        <span className="text-[12px] text-white/45">{money(sharesOf(e)[e.participants[e.participants.length - 1]])} c/u</span>
+                        <span className="text-[12px] text-white/45">{t('{amount} c/u', { amount: money(sharesOf(e)[e.participants[e.participants.length - 1]]) })}</span>
                       </div>
                     ) : (
                       <span className="flex h-7 items-center gap-1 rounded-full bg-linear-to-b from-violet-500 to-violet-700 pr-3 pl-2.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_-4px_rgba(139,92,246,.8)]">
-                        <Plus size={11} /> Dividir
+                        <Plus size={11} /> {t('Dividir')}
                       </span>
                     )}
                   </div>
@@ -194,9 +198,9 @@ export default function App() {
           myName={myName}
           person={person}
           nameOf={nameOf}
-          onPaid={(t) => {
-            setPayments((ps) => [{ id: uid(), ...t, date: Date.now() }, ...ps])
-            toast.success('Transferencia registrada', { description: `${nameOf(t.from)} → ${nameOf(t.to)} · ${money(t.amount)}` })
+          onPaid={(x) => {
+            setPayments((ps) => [{ id: uid(), ...x, date: Date.now() }, ...ps])
+            toast.success(t('Transferencia registrada'), { description: `${nameOf(x.from)} → ${nameOf(x.to)} · ${money(x.amount)}` })
           }}
           onUndo={(id) => setPayments((ps) => ps.filter((p) => p.id !== id))}
         />
@@ -214,7 +218,7 @@ export default function App() {
             setFriends([])
             setPayments([])
             setView('gastos')
-            toast.success('Listo, empezás de cero', { description: 'Sumá a tus amigos desde la pestaña Amigos' })
+            toast.success(t('Listo, empezás de cero'), { description: t('Sumá a tus amigos desde la pestaña Amigos') })
           }}
         />
       )}
@@ -224,7 +228,7 @@ export default function App() {
         aria-hidden={view === 'amigos'}
       >
         <GlassButton size="xl" material="tinted" tabIndex={view === 'amigos' ? -1 : undefined} className={`${view === 'amigos' ? '' : 'pointer-events-auto'} bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]`} onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
-          Nuevo gasto
+          {t('Nuevo gasto')}
         </GlassButton>
       </div>
 
@@ -257,8 +261,8 @@ export default function App() {
             const n = next.participants.length
             setTimeout(
               () =>
-                toast.success(n > 1 ? 'Cuenta dividida' : 'Gasto guardado', {
-                  description: n > 1 ? `${money(totalOf(saved))} entre ${n} · ${money(sharesOf(saved)[next.participants[n - 1]])} c/u` : saved.title,
+                toast.success(n > 1 ? t('Cuenta dividida') : t('Gasto guardado'), {
+                  description: n > 1 ? t('{total} entre {n} · {each} c/u', { total: money(totalOf(saved)), n, each: money(sharesOf(saved)[next.participants[n - 1]]) }) : saved.title,
                 }),
               420,
             )
@@ -268,9 +272,9 @@ export default function App() {
             const mark = (v: boolean) => setExpenses((es) => es.map((x) => (x.id === id ? { ...x, settled: v ? Date.now() : undefined } : x)))
             mark(settled)
             if (settled)
-              toast.success('Cuenta saldada', {
-                description: `${splitting.title} ya no cuenta en los saldos`,
-                action: { label: 'Deshacer', onAction: () => mark(false) },
+              toast.success(t('Cuenta saldada'), {
+                description: t('{title} ya no cuenta en los saldos', { title: splitting.title }),
+                action: { label: t('Deshacer'), onAction: () => mark(false) },
               })
           }}
           onAddFriends={() =>
@@ -282,7 +286,7 @@ export default function App() {
           onDelete={() => {
             const gone = splitting
             setExpenses((es) => es.filter((x) => x.id !== gone.id))
-            toast('Cuenta eliminada', { description: gone.title, action: { label: 'Deshacer', onAction: () => setExpenses((es) => [gone, ...es]) } })
+            toast(t('Cuenta eliminada'), { description: gone.title, action: { label: t('Deshacer'), onAction: () => setExpenses((es) => [gone, ...es]) } })
           }}
         />
       )}
@@ -304,7 +308,41 @@ export default function App() {
 
       <RenameDialog open={renaming} onOpenChange={setRenaming} name={myName} onSave={setMyName} />
 
-      <GlassToaster gather={false} side="top" align="center" title="Avisos" labels={{ less: 'Ver menos', clear: 'Borrar' }} />
+      <GlassToaster gather={false} side="top" align="center" title={t('Avisos')} labels={{ less: t('Ver menos'), clear: t('Borrar') }} />
+    </div>
+  )
+}
+
+/** Invites to install Split: a button on Android, the two taps to do on iPhone. Hidden once installed or dismissed. */
+function InstallBanner() {
+  const how = useInstall()
+  const [dismissed, setDismissed] = usePersisted('split.installHint', false)
+  if (how.kind === 'none' || dismissed) return null
+  return (
+    <div className="mx-5 mt-4 flex animate-rise items-center gap-3 rounded-3xl bg-linear-to-br from-violet-600/30 to-fuchsia-500/10 p-3.5 ring-1 ring-violet-300/20">
+      <img src="/icon-192.png" alt="" className="size-11 shrink-0 rounded-[12px]" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-semibold">{t('Instalá Split en tu teléfono')}</p>
+        <p className="text-[12px] leading-snug text-white/55">
+          {how.kind === 'ios' ? (
+            <>
+              {t('Tocá')} <ShareIcon small /> {t('Compartir y después “Agregar a inicio”.')}
+            </>
+          ) : (
+            t('Se abre como una app y funciona sin conexión.')
+          )}
+        </p>
+      </div>
+      {how.kind === 'prompt' && (
+        <button onClick={how.install} className="h-8 shrink-0 rounded-full bg-violet-500 px-3.5 text-[13px] font-semibold text-white active:scale-95">
+          {t('Instalar')}
+        </button>
+      )}
+      <button onClick={() => setDismissed(true)} aria-label={t('Ahora no')} className="grid size-7 shrink-0 place-items-center rounded-full text-white/40 active:bg-white/10">
+        <svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <path d="M2 2l8 8M10 2l-8 8" />
+        </svg>
+      </button>
     </div>
   )
 }
@@ -321,20 +359,20 @@ function RenameDialog({ open, onOpenChange, name, onSave }: { open: boolean; onO
       }}
     >
       <GlassDialogContent tint={0.9}>
-        <GlassDialogTitle>Tu nombre</GlassDialogTitle>
-        <GlassDialogDescription>Así aparecés en los mensajes que mandás al grupo.</GlassDialogDescription>
+        <GlassDialogTitle>{t('Tu nombre')}</GlassDialogTitle>
+        <GlassDialogDescription>{t('Así aparecés en los mensajes que mandás al grupo.')}</GlassDialogDescription>
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}
           maxLength={30}
           autoCapitalize="words"
-          placeholder="Tu nombre"
+          placeholder={t('Tu nombre')}
           className="mt-4 h-11 w-full rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35"
         />
         <GlassDialogFooter>
-          <GlassDialogClose>Cancelar</GlassDialogClose>
+          <GlassDialogClose>{t('Cancelar')}</GlassDialogClose>
           <GlassDialogClose variant="solid" className="!bg-violet-600" disabled={!ok} onClick={() => ok && onSave(value.trim().replace(/\s+/g, ' '))}>
-            Guardar
+            {t('Guardar')}
           </GlassDialogClose>
         </GlassDialogFooter>
       </GlassDialogContent>
@@ -374,27 +412,27 @@ function Accounts({
   const max = Math.max(1, ...people.map((id) => Math.abs(bal[id] ?? 0)))
   const outings = expenses.filter((e) => e.participants.length > 1)
   const shareAll = () =>
-    shareText(['Split · Cómo quedamos a mano con todos', '', ...transfers.map((t) => `• ${named(t.from)} le transfiere ${money(t.amount)} a ${named(t.to)}`)].join('\n'))
+    shareText([t('Split · Cómo quedamos a mano con todos'), '', ...transfers.map((x) => t('• {from} le transfiere {amount} a {to}', { from: named(x.from), amount: money(x.amount), to: named(x.to) }))].join('\n'))
 
   return (
     <div className="mt-4">
       <div className="px-5">
         <GlassTabs
-          aria-label="Ver cuentas"
+          aria-label={t('Ver cuentas')}
           size="sm"
           value={scope}
           onValueChange={(v) => setScope(v as 'todos' | 'juntadas')}
           highlightClassName="bg-white/15"
           options={[
-            { value: 'todos', label: 'Con todos' },
-            { value: 'juntadas', label: `Por juntada${outings.length ? ` · ${outings.length}` : ''}` },
+            { value: 'todos', label: t('Con todos') },
+            { value: 'juntadas', label: `${t('Por juntada')}${outings.length ? ` · ${outings.length}` : ''}` },
           ]}
         />
       </div>
 
       {scope === 'todos' ? (
         <>
-          <SectionTitle className="mt-5">Saldos</SectionTitle>
+          <SectionTitle className="mt-5">{t('Saldos')}</SectionTitle>
           <ul className="px-5">
             {people.map((id) => {
               const v = Math.round(bal[id] ?? 0)
@@ -405,7 +443,7 @@ function Accounts({
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="truncate text-[15px] font-semibold">{nameOf(id)}</p>
                       <p className={`text-[14px] font-bold tabular-nums ${v > 0 ? 'text-violet-300' : v < 0 ? 'text-rose-400' : 'text-white/35'}`}>
-                        {v === 0 ? 'A mano' : `${v > 0 ? (id === ME ? 'Te deben' : 'Le deben') : id === ME ? 'Debés' : 'Debe'} ${money(Math.abs(v))}`}
+                        {v === 0 ? t('A mano') : t(v > 0 ? (id === ME ? 'Te deben {amount}' : 'Le deben {amount}') : id === ME ? 'Debés {amount}' : 'Debe {amount}', { amount: money(Math.abs(v)) })}
                       </p>
                     </div>
                     <div className="relative mt-1.5 h-1.5 rounded-full bg-white/[.06]">
@@ -421,23 +459,23 @@ function Accounts({
             })}
           </ul>
 
-          <SectionTitle className="mt-6">Para quedar a mano</SectionTitle>
+          <SectionTitle className="mt-6">{t('Para quedar a mano')}</SectionTitle>
           {transfers.length === 0 ? (
-            <p className="px-5 py-6 text-center text-[15px] text-white/40">Todos están a mano 🎉</p>
+            <p className="px-5 py-6 text-center text-[15px] text-white/40">{t('Todos están a mano 🎉')}</p>
           ) : (
             <TransferList transfers={transfers} person={person} nameOf={nameOf} onPaid={onPaid} />
           )}
           {transfers.length > 0 && (
             <div className="mx-5 mt-4">
               <GlassButton size="lg" material="tinted" className="w-full bg-violet-600 text-white" icon={<ShareIcon />} iconPosition="start" onClick={shareAll}>
-                Compartir en el grupo
+                {t('Compartir en el grupo')}
               </GlassButton>
             </div>
           )}
 
           {payments.length > 0 && (
             <>
-              <SectionTitle className="mt-6">Transferencias hechas</SectionTitle>
+              <SectionTitle className="mt-6">{t('Transferencias hechas')}</SectionTitle>
               <ul className="px-5">
                 {payments.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 py-2 text-[14px]">
@@ -447,7 +485,7 @@ function Accounts({
                     </span>
                     <span className="text-[12px] text-white/30">{dayLabel(p.date)}</span>
                     <button onClick={() => onUndo(p.id)} className="text-[13px] font-medium text-white/40 active:text-white">
-                      Deshacer
+                      {t('Deshacer')}
                     </button>
                   </li>
                 ))}
@@ -457,8 +495,8 @@ function Accounts({
         </>
       ) : (
         <>
-          <p className="px-5 pt-4 pb-2 text-[13px] text-white/40">Cada juntada por separado: tocá una para ver quién le pasa a quién y mandarlo al grupo.</p>
-          {outings.length === 0 && <p className="px-8 py-12 text-center text-[15px] text-white/40">Todavía no dividiste ninguna cuenta.</p>}
+          <p className="px-5 pt-4 pb-2 text-[13px] text-white/40">{t('Cada juntada por separado: tocá una para ver quién le pasa a quién y mandarlo al grupo.')}</p>
+          {outings.length === 0 && <p className="px-8 py-12 text-center text-[15px] text-white/40">{t('Todavía no dividiste ninguna cuenta.')}</p>}
           <ul className="flex flex-col gap-2.5 px-5">
             {outings.map((e) => {
               const ts = billTransfers(e)
@@ -470,14 +508,14 @@ function Accounts({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold">{e.title}</p>
                       <p className="truncate text-[12px] text-white/45">
-                        {dayLabel(e.date)} · {e.participants.length} personas · {money(totalOf(e))}
+                        {dayLabel(e.date)} · {plural(e.participants.length, '{n} persona', '{n} personas')} · {money(totalOf(e))}
                       </p>
                     </div>
                     {e.settled ? (
                       <SettledChip />
                     ) : (
                       <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-violet-300">
-                        {ts.length} {ts.length === 1 ? 'pase' : 'pases'}
+                        {plural(ts.length, '{n} pase', '{n} pases')}
                       </span>
                     )}
                     <svg width="12" height="12" viewBox="0 0 12 12" className={`shrink-0 text-white/30 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -487,27 +525,27 @@ function Accounts({
                   {expanded && (
                     <div className="animate-rise px-4 pb-4">
                       {ts.length === 0 ? (
-                        <p className="py-2 text-[14px] text-white/45">Nadie le debe nada a nadie en esta juntada.</p>
+                        <p className="py-2 text-[14px] text-white/45">{t('Nadie le debe nada a nadie en esta juntada.')}</p>
                       ) : (
                         <ul className="border-t border-white/[.06] pt-1">
-                          {ts.map((t) => (
-                            <li key={`${t.from}-${t.to}`} className="flex items-center gap-2 py-1.5 text-[14px]">
-                              <Avatar friend={person(t.from)} size={24} />
-                              <span className="truncate font-medium">{nameOf(t.from)}</span>
+                          {ts.map((x) => (
+                            <li key={`${x.from}-${x.to}`} className="flex items-center gap-2 py-1.5 text-[14px]">
+                              <Avatar friend={person(x.from)} size={24} />
+                              <span className="truncate font-medium">{nameOf(x.from)}</span>
                               <Arrow />
-                              <Avatar friend={person(t.to)} size={24} />
-                              <span className="truncate font-medium">{nameOf(t.to)}</span>
-                              <span className="ml-auto pl-2 font-bold whitespace-nowrap tabular-nums">{money(t.amount)}</span>
+                              <Avatar friend={person(x.to)} size={24} />
+                              <span className="truncate font-medium">{nameOf(x.to)}</span>
+                              <span className="ml-auto pl-2 font-bold whitespace-nowrap tabular-nums">{money(x.amount)}</span>
                             </li>
                           ))}
                         </ul>
                       )}
                       <div className="mt-3 flex gap-2">
                         <GlassButton material="tinted" pull={false} className="flex-1 bg-violet-600 text-white" icon={<ShareIcon />} iconPosition="start" onClick={() => shareText(billMessage(e, named))}>
-                          Enviar al grupo
+                          {t('Enviar al grupo')}
                         </GlassButton>
                         <GlassButton material="tinted" pull={false} className="bg-[#241e33] text-white" onClick={() => onOpen(e)}>
-                          Ver cuenta
+                          {t('Ver cuenta')}
                         </GlassButton>
                       </div>
                     </div>
@@ -535,21 +573,21 @@ function TransferList({
 }) {
   return (
     <ul className="mx-5 overflow-hidden rounded-3xl bg-white/[.04] ring-1 ring-white/[.06]">
-      {transfers.map((t) => (
-        <li key={`${t.from}-${t.to}`} className="flex items-center gap-3 border-b border-white/[.06] px-4 py-3 last:border-0">
+      {transfers.map((x) => (
+        <li key={`${x.from}-${x.to}`} className="flex items-center gap-3 border-b border-white/[.06] px-4 py-3 last:border-0">
           <div className="flex items-center">
-            <Avatar friend={person(t.from)} size={34} />
+            <Avatar friend={person(x.from)} size={34} />
             <Arrow className="mx-0.5" />
-            <Avatar friend={person(t.to)} size={34} />
+            <Avatar friend={person(x.to)} size={34} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-semibold text-white/80">
-              {nameOf(t.from)} → {nameOf(t.to)}
+              {nameOf(x.from)} → {nameOf(x.to)}
             </p>
-            <p className="text-[16px] font-bold tabular-nums">{money(t.amount)}</p>
+            <p className="text-[16px] font-bold tabular-nums">{money(x.amount)}</p>
           </div>
-          <button onClick={() => onPaid(t)} className="h-8 rounded-full bg-white/10 px-3.5 text-[13px] font-semibold text-white ring-1 ring-white/10 transition active:scale-90 active:bg-violet-600">
-            Hecho
+          <button onClick={() => onPaid(x)} className="h-8 rounded-full bg-white/10 px-3.5 text-[13px] font-semibold text-white ring-1 ring-white/10 transition active:scale-90 active:bg-violet-600">
+            {t('Hecho')}
           </button>
         </li>
       ))}
@@ -571,7 +609,7 @@ function SettledChip() {
       <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M3.5 8.5l3 3 6-7" />
       </svg>
-      Saldada
+      {t('Saldada')}
     </span>
   )
 }
@@ -594,9 +632,9 @@ function Empty({ children }: { children: string }) {
   return <li className="px-8 py-16 text-center text-[15px] text-white/40">{children}</li>
 }
 
-function ShareIcon() {
+function ShareIcon({ small = false }: { small?: boolean }) {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={small ? 13 : 17} height={small ? 13 : 17} className={small ? 'inline -translate-y-px text-violet-300' : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V12" />
     </svg>
   )
@@ -627,12 +665,12 @@ function Friends({
 }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [query, setQuery] = useState('')
-  const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const shown = friends.filter((f) => fold(f.name).includes(fold(query.trim())) || (f.phone ?? '').replace(/\D/g, '').includes(query.replace(/\D/g, '') || '\u0000'))
   return (
     <div className="mt-3">
       <button onClick={onAdd} className="mx-5 mb-1 flex h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl bg-white/[.06] text-[15px] font-semibold text-white ring-1 ring-violet-400/25 transition active:scale-[.98] active:bg-violet-600">
-        <Plus size={13} /> Agregar amigo
+        <Plus size={13} /> {t('Agregar amigo')}
       </button>
       {friends.length > 4 && (
         <label className="mx-5 mt-3 flex h-11 items-center gap-2 rounded-2xl bg-white/[.06] px-3.5 ring-1 ring-white/[.06] focus-within:ring-violet-400/40">
@@ -640,10 +678,10 @@ function Friends({
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder="Buscar amigo" enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-white/35" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder={t('Buscar amigo')} enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-white/35" />
         </label>
       )}
-      {query && shown.length === 0 && <p className="px-5 pt-6 text-center text-[14px] text-white/40">Nadie se llama así en tu grupo.</p>}
+      {query && shown.length === 0 && <p className="px-5 pt-6 text-center text-[14px] text-white/40">{t('Nadie se llama así en tu grupo.')}</p>}
       <ul>
         {shown.map((f) => {
           const v = Math.round(bal[f.id] ?? 0)
@@ -656,16 +694,16 @@ function Friends({
                 <p className="text-[16px] font-semibold">{f.name}</p>
                 {f.phone && <p className="text-[12px] text-white/35">{f.phone}</p>}
                 <p className="text-[13px] text-white/45">
-                  Pagó {money(paid)} ·{' '}
-                  <span className={v > 0 ? 'text-violet-300' : v < 0 ? 'text-rose-400' : ''}>{v === 0 ? 'a mano' : v > 0 ? `le deben ${money(v)}` : `debe ${money(-v)}`}</span>
+                  {t('Pagó {amount}', { amount: money(paid) })} ·{' '}
+                  <span className={v > 0 ? 'text-violet-300' : v < 0 ? 'text-rose-400' : ''}>{v === 0 ? t('a mano') : v > 0 ? t('le deben {amount}', { amount: money(v) }) : t('debe {amount}', { amount: money(-v) })}</span>
                 </p>
               </div>
               <button
-                onClick={() => (used ? toast('Tiene gastos cargados', { description: 'Eliminá o editá esos gastos primero' }) : setFriends(friends.filter((x) => x.id !== f.id)))}
+                onClick={() => (used ? toast(t('Tiene gastos cargados'), { description: t('Eliminá o editá esos gastos primero') }) : setFriends(friends.filter((x) => x.id !== f.id)))}
                 className={`text-[13px] font-medium ${used ? 'text-white/20' : 'text-white/45 active:text-rose-400'}`}
-                aria-label={`Quitar a ${f.name}`}
+                aria-label={t('Quitar a {name}', { name: f.name })}
               >
-                Quitar
+                {t('Quitar')}
               </button>
             </li>
           )
@@ -674,19 +712,19 @@ function Friends({
 
       <div className="mx-5 mt-8 border-t border-white/[.06] pt-6 text-center">
         <GlassButton material="tinted" pull={false} className="bg-white/[.07] text-rose-400" onClick={() => setConfirmReset(true)}>
-          Empezar de cero
+          {t('Empezar de cero')}
         </GlassButton>
-        <p className="mt-2 text-[12px] text-white/35">Borra los ejemplos y todo lo cargado en este teléfono.</p>
+        <p className="mt-2 text-[12px] text-white/35">{t('Borra los ejemplos y todo lo cargado en este teléfono.')}</p>
       </div>
 
       <GlassDialog alert open={confirmReset} onOpenChange={setConfirmReset}>
         <GlassDialogContent tint={0.9}>
-          <GlassDialogTitle>¿Empezar de cero?</GlassDialogTitle>
-          <GlassDialogDescription>Se borran todas las cuentas, los amigos y las transferencias guardadas en este teléfono. No se puede deshacer.</GlassDialogDescription>
+          <GlassDialogTitle>{t('¿Empezar de cero?')}</GlassDialogTitle>
+          <GlassDialogDescription>{t('Se borran todas las cuentas, los amigos y las transferencias guardadas en este teléfono. No se puede deshacer.')}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancelar</GlassDialogClose>
+            <GlassDialogClose>{t('Cancelar')}</GlassDialogClose>
             <GlassDialogClose variant="destructive" onClick={onReset}>
-              Borrar todo
+              {t('Borrar todo')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -726,8 +764,8 @@ function NewExpense({
   return (
     <GlassDialog open={open} onOpenChange={onOpenChange}>
       <GlassDialogContent tint={0.88}>
-        <GlassDialogTitle>Nueva cuenta</GlassDialogTitle>
-        <GlassDialogDescription>¿Quién pagó primero y cuánto? Después sumás lo que puso cada uno.</GlassDialogDescription>
+        <GlassDialogTitle>{t('Nueva cuenta')}</GlassDialogTitle>
+        <GlassDialogDescription>{t('¿Quién pagó primero y cuánto? Después sumás lo que puso cada uno.')}</GlassDialogDescription>
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex flex-wrap gap-x-1.5 gap-y-2">
             {people.map((id) => (
@@ -737,8 +775,8 @@ function NewExpense({
               </button>
             ))}
           </div>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="¿Qué se pagó? Ej: Estadía en la casa" className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35" />
-          <input value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} placeholder="$ 240.000" inputMode="decimal" className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] font-semibold tabular-nums outline-none placeholder:text-white/35" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('¿Qué se pagó? Ej: Estadía en la casa')} className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35" />
+          <input value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} placeholder={money(240000)} inputMode="decimal" className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] font-semibold tabular-nums outline-none placeholder:text-white/35" />
           <div className="flex flex-wrap gap-1.5">
             {ICONS.map((i) => (
               <button key={i} type="button" onClick={() => setIcon(i)} className={`grid size-9 place-items-center rounded-full text-[18px] transition ${icon === i ? 'scale-110 bg-violet-500/35' : 'bg-white/[.06]'}`}>
@@ -749,10 +787,10 @@ function NewExpense({
         </div>
         <GlassDialogFooter>
           <GlassDialogClose onClick={() => save(false)} disabled={!valid}>
-            Solo guardar
+            {t('Solo guardar')}
           </GlassDialogClose>
           <GlassDialogClose variant="solid" className="!bg-violet-600" onClick={() => save(true)} disabled={!valid}>
-            Dividir
+            {t('Dividir')}
           </GlassDialogClose>
         </GlassDialogFooter>
       </GlassDialogContent>

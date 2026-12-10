@@ -3,6 +3,7 @@ import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButt
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { Avatar } from './Avatar'
 import { useLockPageScroll, useVisibleViewport } from './viewport'
+import { t } from './i18n'
 import { shareText } from './share'
 import { ME, billMessage, formatAmountInput, money, parseMoney, settle, sharesOf, spentBy, totalOf, uid, type Contribution, type Expense, type Person } from './data'
 
@@ -11,7 +12,7 @@ type Drag = { id: string; from: 'row' | 'bill'; x: number; y: number; sx: number
 type Leaving = { id: string; x: number; y: number; r: number }
 
 const SPRING = 'cubic-bezier(.34,1.45,.55,1)'
-const NOTES = ['🍖 Asado', '🍺 Bebida', '🛒 Súper', '🧊 Hielo', '⛽ Nafta', '🏠 Estadía']
+const NOTES = ['🍖 Asado', '🍺 Bebida', '🛒 Súper', '🧊 Hielo', '⛽ Nafta', '🏠 Estadía'].map((n) => t(n))
 
 /** Bubble radius and offsets (from the bill's centre) for n people, the payer first. */
 function layout(n: number, room: number): { r: number; pts: Pt[] } {
@@ -246,7 +247,7 @@ export function SplitSheet({
   const each = shares[ids[ids.length - 1]] ?? 0
 
   return (
-    <div className="fixed inset-x-0 z-40" style={{ top: vp.top, height: vp.height }} role="dialog" aria-modal="true" aria-label={`Dividir ${expense.title}`}>
+    <div className="fixed inset-x-0 z-40" style={{ top: vp.top, height: vp.height }} role="dialog" aria-modal="true" aria-label={t('Dividir {title}', { title: expense.title })}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-[3px] transition-opacity duration-300" style={{ opacity: shown ? 1 : 0 }} onClick={close} />
       <div
         ref={sheetRef}
@@ -275,19 +276,19 @@ export function SplitSheet({
               <h2 key={total} className="animate-tick text-[26px] leading-tight font-bold tracking-tight tabular-nums">
                 {money(total)}
               </h2>
-              {settled && summary && <GlassBadge dotColor="#a78bfa">Saldada</GlassBadge>}
+              {settled && summary && <GlassBadge dotColor="#a78bfa">{t('Saldada')}</GlassBadge>}
             </div>
             {!compact && (
               <p className="text-[13px] text-white/45">
                 {summary
-                  ? `${money(each)} cada uno · ${ids.length} personas`
+                  ? t('{each} cada uno · {n} personas', { each: money(each), n: ids.length })
                   : ids.length > 1
-                    ? `${money(each)} cada uno · tocá una burbuja`
-                    : 'Arrastrá quiénes participan'}
+                    ? t('{each} cada uno · tocá una burbuja', { each: money(each) })
+                    : t('Arrastrá quiénes participan')}
               </p>
             )}
           </div>
-          <button onClick={close} aria-label="Cerrar" className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/70 active:scale-90">
+          <button onClick={close} aria-label={t('Cerrar')} className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/70 active:scale-90">
             <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M2 2l8 8M10 2l-8 8" />
             </svg>
@@ -310,8 +311,7 @@ export function SplitSheet({
                 >
                   <Avatar friend={person(id)} size={26} />
                   <span className={n > 0 ? (editing === id ? 'text-violet-600' : 'text-violet-300') : ''}>
-                    {n > 0 ? 'recibe ' : n < 0 ? 'pone ' : ''}
-                    {n === 0 ? 'a mano' : money(Math.abs(n))}
+                    {n === 0 ? t('a mano') : t(n > 0 ? 'recibe {amount}' : 'pone {amount}', { amount: money(Math.abs(n)) })}
                   </span>
                 </button>
               )
@@ -337,7 +337,7 @@ export function SplitSheet({
                   <>
                     {b.id === ME ? (
                       <span className="font-semibold text-black/60" style={{ fontSize: b.r * 0.22, lineHeight: 1.1 }}>
-                        Vos
+                        {t('Vos')}
                       </span>
                     ) : (
                       <Avatar friend={person(b.id)} size={b.r * 0.4} />
@@ -346,12 +346,12 @@ export function SplitSheet({
                       {n === 0 ? '✓' : money(Math.abs(n))}
                     </span>
                     <span className="font-medium text-black/40" style={{ fontSize: Math.max(8.5, b.r * 0.2), lineHeight: 1.1 }}>
-                      {n > 0 ? 'recibe' : n < 0 ? 'pone' : 'a mano'}
+                      {n > 0 ? t('recibe') : n < 0 ? t('pone') : t('a mano')}
                     </span>
                     {/* The summary lists what each one spent below; small bubbles have no room for it. */}
                     {spent > 0 && !summary && b.r >= 38 && (
                       <span className="mt-px rounded-full bg-black/[.06] px-1.5 font-semibold whitespace-nowrap text-black/55 tabular-nums" style={{ fontSize: Math.max(8, b.r * 0.18), lineHeight: 1.5 }}>
-                        gastó {money(spent)}
+                        {t('gastó {amount}', { amount: money(spent) })}
                       </span>
                     )}
                   </>
@@ -366,7 +366,7 @@ export function SplitSheet({
             id={editing}
             net={Math.round(net(editing))}
             compact={compact}
-            name={editing === ME ? 'Vos' : nameOf(editing)}
+            name={nameOf(editing)}
             avatar={person(editing)}
             items={contribs.filter((c) => c.person === editing)}
             canRemove={editing !== payer && !compact}
@@ -379,17 +379,17 @@ export function SplitSheet({
           <>
             {transfers.length > 0 && (
               <div className="relative mx-5 mb-4 rounded-3xl bg-white/[.06] px-4 py-3">
-                <p className="pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">Quién le pasa a quién</p>
-                {transfers.map((t) => (
-                  <div key={`${t.from}-${t.to}`} className="flex items-center gap-2 py-1 text-[14px]">
-                    <Avatar friend={person(t.from)} size={22} className={t.from === ME ? 'ring-1 ring-white/30' : ''} />
-                    <span className="truncate font-medium">{nameOf(t.from)}</span>
+                <p className="pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">{t('Quién le pasa a quién')}</p>
+                {transfers.map((x) => (
+                  <div key={`${x.from}-${x.to}`} className="flex items-center gap-2 py-1 text-[14px]">
+                    <Avatar friend={person(x.from)} size={22} className={x.from === ME ? 'ring-1 ring-white/30' : ''} />
+                    <span className="truncate font-medium">{nameOf(x.from)}</span>
                     <svg width="16" height="10" viewBox="0 0 22 12" className="shrink-0 text-white/40" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M2 6h17M14 1.5L19 6l-5 4.5" />
                     </svg>
-                    <Avatar friend={person(t.to)} size={22} className={t.to === ME ? 'ring-1 ring-white/30' : ''} />
-                    <span className="truncate font-medium">{nameOf(t.to)}</span>
-                    <span key={t.amount} className="ml-auto animate-tick pl-2 font-bold whitespace-nowrap tabular-nums">{money(t.amount)}</span>
+                    <Avatar friend={person(x.to)} size={22} className={x.to === ME ? 'ring-1 ring-white/30' : ''} />
+                    <span className="truncate font-medium">{nameOf(x.to)}</span>
+                    <span key={x.amount} className="ml-auto animate-tick pl-2 font-bold whitespace-nowrap tabular-nums">{money(x.amount)}</span>
                   </div>
                 ))}
               </div>
@@ -397,7 +397,7 @@ export function SplitSheet({
             {summary ? (
               <div className="relative px-5">
                 <div className="mb-4 max-h-44 touch-auto overflow-y-auto rounded-3xl bg-white/[.06] px-4 py-3">
-                  <p className="pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">Qué gastó cada uno</p>
+                  <p className="pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">{t('Qué gastó cada uno')}</p>
                   {contribs.map((c) => (
                     <div key={c.id} className="flex items-center gap-2 py-1 text-[14px]">
                       <Avatar friend={person(c.person)} size={22} className={c.person === ME ? 'ring-1 ring-white/30' : ''} />
@@ -418,15 +418,15 @@ export function SplitSheet({
                       onSettle(false)
                     }}
                   >
-                    Reabrir cuenta
+                    {t('Reabrir cuenta')}
                   </GlassButton>
                 ) : (
                   <GlassActionButton
                     size="lg"
                     material="tinted"
                     className="w-full bg-violet-600 text-white"
-                    pendingLabel="Saldando…"
-                    successLabel="¡Cuenta saldada!"
+                    pendingLabel={t('Saldando…')}
+                    successLabel={t('¡Cuenta saldada!')}
                     icon={<Check />}
                     onAction={async () => {
                       await new Promise((r) => setTimeout(r, 700))
@@ -434,23 +434,23 @@ export function SplitSheet({
                       setTimeout(() => setSettled(true), 900)
                     }}
                   >
-                    Marcar como saldada
+                    {t('Marcar como saldada')}
                   </GlassActionButton>
                 )}
-                <GlassButtonGroup aria-label="Acciones de la cuenta" size="lg" material="tinted" className="mt-3 w-full bg-[#241e33] text-white">
+                <GlassButtonGroup aria-label={t('Acciones de la cuenta')} size="lg" material="tinted" className="mt-3 w-full bg-[#241e33] text-white">
                   <GlassButtonGroupItem
                     className="flex-1"
                     onClick={() => shareText(billMessage({ ...expense, participants: ids, contributions: contribs }, (id) => (id === ME ? myName : nameOf(id))))}
                   >
-                    <Share /> Enviar
+                    <Share /> {t('Enviar')}
                   </GlassButtonGroupItem>
                   <GlassButtonGroupSeparator />
                   <GlassButtonGroupItem className="flex-1" onClick={() => setMode('edit')}>
-                    <Pencil /> Editar
+                    <Pencil /> {t('Editar')}
                   </GlassButtonGroupItem>
                   <GlassButtonGroupSeparator />
                   <GlassButtonGroupItem className="flex-1 text-rose-400" onClick={() => setConfirmDelete(true)}>
-                    <Trash /> Eliminar
+                    <Trash /> {t('Eliminar')}
                   </GlassButtonGroupItem>
                 </GlassButtonGroup>
               </div>
@@ -466,7 +466,7 @@ export function SplitSheet({
                     onPointerDown={(e) => startDrag(e, id, 'row')}
                     className="flex w-[50px] touch-none flex-col items-center gap-1.5 outline-none"
                     aria-pressed={on}
-                    aria-label={on ? `Cargar lo que gastó ${nameOf(id)}` : `Sumar a ${nameOf(id)}`}
+                    aria-label={on ? t('Cargar lo que gastó {name}', { name: nameOf(id) }) : t('Sumar a {name}', { name: nameOf(id) })}
                   >
                     <div className="relative transition-opacity" style={{ opacity: lifted ? 0.15 : 1 }}>
                       <Avatar friend={person(id)} size={46} className={on ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#110f17]' : id === ME ? 'ring-1 ring-white/30' : ''} />
@@ -488,14 +488,14 @@ export function SplitSheet({
                   if (added.length) setSelected((s) => [...s, ...added.filter((id) => id !== payer && !s.includes(id))])
                 }}
                 className="flex w-[50px] flex-col items-center gap-1.5 outline-none"
-                aria-label="Agregar amigo"
+                aria-label={t('Agregar amigo')}
               >
                 <span className="grid size-[46px] place-items-center rounded-full border-[1.5px] border-dashed border-white/30 text-white/60 active:bg-white/10">
                   <svg width="16" height="16" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                     <path d="M6 1.5v9M1.5 6h9" />
                   </svg>
                 </span>
-                <span className="text-[11px] text-white/45">Agregar</span>
+                <span className="text-[11px] text-white/45">{t('Agregar')}</span>
               </button>
             </div>
 
@@ -513,16 +513,16 @@ export function SplitSheet({
                     close()
                   }}
                 >
-                  {ids.length > 1 ? `Deslizá para dividir entre ${ids.length}` : 'Deslizá para guardar'}
+                  {ids.length > 1 ? t('Deslizá para dividir entre {n}', { n: ids.length }) : t('Deslizá para guardar')}
                 </GlassSlideToConfirm>
               ) : (
                 <div className="flex h-14 items-center justify-center rounded-full bg-white/[.06] text-[15px] font-medium text-white/35">
-                  {total > 0 ? 'Sin cambios todavía' : 'Cargá al menos un gasto'}
+                  {total > 0 ? t('Sin cambios todavía') : t('Cargá al menos un gasto')}
                 </div>
               )}
               {fromSummary.current ? (
                 <button onClick={discard} className="mx-auto mt-3 block text-[13px] font-medium text-white/35 active:text-white/70">
-                  {dirty ? 'Descartar cambios' : 'Volver al resumen'}
+                  {dirty ? t('Descartar cambios') : t('Volver al resumen')}
                 </button>
               ) : (
                 <div className="mt-3 flex justify-center">
@@ -535,7 +535,7 @@ export function SplitSheet({
                     iconPosition="start"
                     onClick={() => setConfirmDelete(true)}
                   >
-                    Eliminar cuenta
+                    {t('Eliminar cuenta')}
                   </GlassButton>
                 </div>
               )}
@@ -548,10 +548,10 @@ export function SplitSheet({
 
       <GlassDialog alert open={confirmDelete} onOpenChange={setConfirmDelete}>
         <GlassDialogContent tint={0.92}>
-          <GlassDialogTitle>¿Eliminar “{expense.title}”?</GlassDialogTitle>
-          <GlassDialogDescription>Se borra la cuenta con todo lo que gastó cada uno ({money(total)}). Vas a poder deshacerlo por unos segundos.</GlassDialogDescription>
+          <GlassDialogTitle>{t('¿Eliminar “{title}”?', { title: expense.title })}</GlassDialogTitle>
+          <GlassDialogDescription>{t('Se borra la cuenta con todo lo que gastó cada uno ({total}). Vas a poder deshacerlo por unos segundos.', { total: money(total) })}</GlassDialogDescription>
           <GlassDialogFooter>
-            <GlassDialogClose>Cancelar</GlassDialogClose>
+            <GlassDialogClose>{t('Cancelar')}</GlassDialogClose>
             <GlassDialogClose
               variant="destructive"
               onClick={() => {
@@ -559,7 +559,7 @@ export function SplitSheet({
                 close()
               }}
             >
-              Eliminar
+              {t('Eliminar')}
             </GlassDialogClose>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -630,7 +630,7 @@ function Editor({
 
   const submit = () => {
     if (value <= 0) return
-    onAdd(value, note.trim() || 'Gasto')
+    onAdd(value, note.trim() || t('Gasto'))
     setAmount('')
     setNote('')
     inputRef.current?.focus()
@@ -642,16 +642,16 @@ function Editor({
         <div className="flex items-center gap-3">
           <Avatar friend={avatar} size={36} className={avatar === ME ? 'ring-1 ring-white/30' : ''} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold">{name === 'Vos' ? 'Lo que gastaste vos' : `Lo que gastó ${name}`}</p>
+            <p className="truncate text-[15px] font-semibold">{avatar === ME ? t('Lo que gastaste vos') : t('Lo que gastó {name}', { name })}</p>
             <p className="text-[12px] text-white/45 tabular-nums">
-              {spent ? `Gastó ${money(spent)}` : 'Nada todavía'} ·{' '}
+              {spent ? t('Gastó {amount}', { amount: money(spent) }) : t('Nada todavía')} ·{' '}
               <span key={net} className={`inline-block animate-tick font-semibold ${net > 0 ? 'text-violet-300' : net < 0 ? 'text-white/80' : ''}`}>
-                {net > 0 ? `recibe ${money(net)}` : net < 0 ? `pone ${money(-net)}` : 'a mano'}
+                {net > 0 ? t('recibe {amount}', { amount: money(net) }) : net < 0 ? t('pone {amount}', { amount: money(-net) }) : t('a mano')}
               </span>
             </p>
           </div>
           <button onClick={onDone} className="h-8 rounded-full bg-violet-500 px-4 text-[13px] font-semibold text-white active:scale-95">
-            Listo
+            {t('Listo')}
           </button>
         </div>
 
@@ -661,7 +661,7 @@ function Editor({
               <li key={c.id} className="flex items-center gap-2 border-t border-white/[.06] py-2 text-[14px]">
                 <span className="flex-1 truncate text-white/80">{c.note}</span>
                 <span className="font-semibold tabular-nums">{money(c.amount)}</span>
-                <button onPointerDown={(e) => e.preventDefault()} onClick={() => onDelete(c.id)} aria-label={`Borrar ${c.note}`} className="grid size-6 place-items-center rounded-full text-white/40 active:bg-white/10">
+                <button onPointerDown={(e) => e.preventDefault()} onClick={() => onDelete(c.id)} aria-label={t('Borrar {note}', { note: c.note })} className="grid size-6 place-items-center rounded-full text-white/40 active:bg-white/10">
                   <svg width="9" height="9" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M2 2l8 8M10 2l-8 8" />
                   </svg>
@@ -685,18 +685,18 @@ function Editor({
             onChange={(e) => setAmount(formatAmountInput(e.target.value))}
             inputMode="decimal"
             enterKeyHint="done"
-            placeholder="$ 50.000"
-            aria-label="Monto"
+            placeholder={money(50000)}
+            aria-label={t('Monto')}
             className="h-11 w-[38%] min-w-0 rounded-2xl bg-white/10 px-3 text-[16px] font-semibold text-white tabular-nums outline-none placeholder:text-white/30 focus:bg-white/15"
           />
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="¿En qué?"
-            aria-label="En qué"
+            placeholder={t('¿En qué?')}
+            aria-label={t('En qué')}
             className="h-11 min-w-0 flex-1 rounded-2xl bg-white/10 px-3 text-[16px] text-white outline-none placeholder:text-white/30 focus:bg-white/15"
           />
-          <button type="submit" disabled={value <= 0} aria-label="Agregar" onPointerDown={(e) => e.preventDefault()} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-500 text-white transition active:scale-90 disabled:opacity-30">
+          <button type="submit" disabled={value <= 0} aria-label={t('Agregar')} onPointerDown={(e) => e.preventDefault()} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-500 text-white transition active:scale-90 disabled:opacity-30">
             <svg width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 1.5v9M1.5 6h9" />
             </svg>
@@ -729,7 +729,7 @@ function Editor({
       </div>
       {canRemove && (
         <button onClick={onRemovePerson} className="mx-auto mt-3 block text-[13px] font-medium text-white/35 active:text-red-400">
-          Sacar de la cuenta
+          {t('Sacar de la cuenta')}
         </button>
       )}
     </div>
