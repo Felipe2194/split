@@ -195,8 +195,11 @@ export default function App() {
         />
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <GlassButton size="xl" material="tinted" className="pointer-events-auto bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]" onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] transition duration-300 ${view === 'amigos' ? 'translate-y-28 opacity-0' : ''}`}
+        aria-hidden={view === 'amigos'}
+      >
+        <GlassButton size="xl" material="tinted" tabIndex={view === 'amigos' ? -1 : undefined} className={`${view === 'amigos' ? '' : 'pointer-events-auto'} bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]`} onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
           Nuevo gasto
         </GlassButton>
       </div>
@@ -560,13 +563,26 @@ function Friends({
   onReset: () => void
 }) {
   const [confirmReset, setConfirmReset] = useState(false)
+  const [query, setQuery] = useState('')
+  const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const shown = friends.filter((f) => fold(f.name).includes(fold(query.trim())) || (f.phone ?? '').replace(/\D/g, '').includes(query.replace(/\D/g, '') || '\u0000'))
   return (
     <div className="mt-3">
       <button onClick={onAdd} className="mx-5 mb-1 flex h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl bg-white/[.06] text-[15px] font-semibold text-white ring-1 ring-violet-400/25 transition active:scale-[.98] active:bg-violet-600">
         <Plus size={13} /> Agregar amigo
       </button>
+      {friends.length > 4 && (
+        <label className="mx-5 mt-3 flex h-11 items-center gap-2 rounded-2xl bg-white/[.06] px-3.5 ring-1 ring-white/[.06] focus-within:ring-violet-400/40">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-white/40" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder="Buscar amigo" enterKeyHint="search" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-white/35" />
+        </label>
+      )}
+      {query && shown.length === 0 && <p className="px-5 pt-6 text-center text-[14px] text-white/40">Nadie se llama así en tu grupo.</p>}
       <ul>
-        {friends.map((f) => {
+        {shown.map((f) => {
           const v = Math.round(bal[f.id] ?? 0)
           const used = expenses.some((e) => e.payer === f.id || e.participants.includes(f.id) || spentBy(e, f.id) > 0)
           const paid = expenses.reduce((s, e) => s + spentBy(e, f.id), 0)
