@@ -129,7 +129,7 @@ export default function App() {
           aria-label="Sección"
           value={view}
           onValueChange={(v) => setView(v as View)}
-          className="w-full"
+          className="w-full [&>[role=radio]]:flex-1"
           highlightClassName="bg-linear-to-b from-violet-500 to-violet-700 shadow-[0_4px_16px_-4px_rgba(139,92,246,.7)]"
           options={[
             { value: 'gastos', label: 'Gastos' },
