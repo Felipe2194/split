@@ -17,4 +17,4 @@ npm run build        # genera dist/
 
 ## Despliegue
 
-AWS Amplify Hosting conectado a este repositorio. La configuración de build está en `amplify.yml` (Node 22, `npm ci`, `npm run build`, publica `dist/`).
+AWS Amplify Hosting conectado a este repositorio. La configuración de build está en `amplify.jsonc` (Amplify Gen 3): instala con dependencias de desarrollo, corre `npm run build` y publica `dist/` como sitio estático, sin adaptador de SSR.

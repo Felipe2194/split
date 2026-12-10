@@ -1,0 +1,13 @@
+// AWS Amplify (Gen 3) reads this file; it takes priority over the settings stored on the app.
+// Split is a static Vite single-page app: no server-side rendering, so no adapter.
+{
+  "name": "split",
+  "deploy": {
+    // Vite and TypeScript are devDependencies: make sure they are installed for the build.
+    "install": "npm ci --include=dev",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Any path that is not a built file serves the app itself.
+  "spa_fallback": "/index.html"
+}
