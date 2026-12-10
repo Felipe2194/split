@@ -299,6 +299,7 @@ export default function App() {
             }, 0)
         }}
         onAdd={addFriends}
+        friends={friends}
       />
 
       <RenameDialog open={renaming} onOpenChange={setRenaming} name={myName} onSave={setMyName} />
