@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react'
+
+export const ME = 'me'
+/** How you appear in messages shared with the group (inside the app you are "Vos"). */
+export const MY_NAME = 'Felipe'
+export type Friend = { id: string; name: string; hue: number; phone?: string }
+export type Person = Friend | typeof ME
+/** Money one person put into a shared bill, and what it was for. */
+export type Contribution = { id: string; person: string; amount: number; note: string }
+export type Expense = {
+  id: string
+  title: string
+  icon: string
+  /** who opened the bill (paid first): 'me' or a friend id */
+  payer: string
+  /** who shares it, payer included */
+  participants: string[]
+  /** everything each person spent for it; the bill's total is their sum */
+  contributions: Contribution[]
+  date: number
+  /** when everyone squared up for this bill; it no longer counts towards anyone's balance */
+  settled?: number
+}
+
+export const totalOf = (e: Pick<Expense, 'contributions'>) => e.contributions.reduce((s, c) => s + c.amount, 0)
+export const spentBy = (e: Pick<Expense, 'contributions'>, id: string) => e.contributions.filter((c) => c.person === id).reduce((s, c) => s + c.amount, 0)
+
+/** Bills saved before contributions existed had a single payer and amount. */
+export function loadExpenses(seed: Expense[]): Expense[] {
+  try {
+    const v3 = localStorage.getItem('split.v3.expenses')
+    if (v3) return JSON.parse(v3)
+    const v2 = localStorage.getItem('split.v2.expenses')
+    if (v2)
+      return (JSON.parse(v2) as (Omit<Expense, 'contributions'> & { amount: number })[]).map(({ amount, ...e }) => ({
+        ...e,
+        contributions: [{ id: e.id + '-0', person: e.payer, amount, note: e.title }],
+      }))
+  } catch {
+    /* fall through to the seed */
+  }
+  return seed
+}
+/** A transfer that was already made to settle up. */
+export type Payment = { id: string; from: string; to: string; amount: number; date: number }
+
+export const uid = () => Math.random().toString(36).slice(2, 9)
+const DAY = 86_400_000
+const now = Date.now()
+
+export const SEED_FRIENDS: Friend[] = [
+  { id: 'lu', name: 'Lucía', hue: 345 },
+  { id: 'ma', name: 'Mateo', hue: 210 },
+  { id: 'va', name: 'Valen', hue: 150 },
+  { id: 'so', name: 'Sofi', hue: 35 },
+  { id: 'jo', name: 'Joaco', hue: 265 },
+]
+
+const c = (person: string, amount: number, note: string): Contribution => ({ id: uid(), person, amount, note })
+export const SEED_EXPENSES: Expense[] = [
+  {
+    id: 'e0',
+    title: 'Finde en la casa',
+    icon: '🏠',
+    payer: ME,
+    participants: [ME, 'lu', 'ma', 'va'],
+    contributions: [c(ME, 240000, 'Estadía'), c('lu', 50000, 'Bebida'), c('ma', 80000, 'Asado')],
+    date: now,
+  },
+  { id: 'e1', title: 'Cena en Don Julio', icon: '🍽️', payer: ME, participants: [ME], contributions: [c(ME, 186400, 'Cena')], date: now - DAY },
+  { id: 'e3', title: 'Uber al aeropuerto', icon: '🚕', payer: 'ma', participants: ['ma', ME, 'lu'], contributions: [c('ma', 32750, 'Uber')], date: now - 2 * DAY },
+  { id: 'e4', title: 'Entradas recital', icon: '🎟️', payer: 'va', participants: ['va', 'so'], contributions: [c('va', 120000, 'Entradas')], date: now - 4 * DAY },
+]
+
+export function usePersisted<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key)
+      return raw ? (JSON.parse(raw) as T) : initial
+    } catch {
+      return initial
+    }
+  })
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value))
+  }, [key, value])
+  return [value, setValue] as const
+}
+
+export function money(n: number, opts: { sign?: boolean } = {}) {
+  const abs = Math.abs(n)
+  const s = new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: abs % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(abs)
+  if (!opts.sign) return n < 0 ? `−${s}` : s
+  return n < 0 ? `−${s}` : `+${s}`
+}
+
+/** Even split in whole pesos; the payer absorbs the leftover so the parts always add up. */
+export function splitEvenly(total: number, people: number) {
+  const whole = Math.round(Math.abs(total))
+  const each = Math.floor(whole / people)
+  return { each, mine: whole - each * (people - 1) }
+}
+
+/** What each person owes for one expense. */
+export function sharesOf(e: Pick<Expense, 'participants' | 'payer' | 'contributions'>): Record<string, number> {
+  const people = e.participants.length ? e.participants : [e.payer]
+  const { each, mine } = splitEvenly(totalOf(e), people.length)
+  const out: Record<string, number> = {}
+  for (const id of people) out[id] = each
+  // The leftover peso(s) go to the payer if they share the expense, else to the first person.
+  out[people.includes(e.payer) ? e.payer : people[0]] = mine
+  return out
+}
+
+/** Positive: the group owes them. Negative: they owe the group. */
+export function balances(ids: string[], expenses: Expense[], payments: Payment[]) {
+  const b: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]))
+  for (const e of expenses) {
+    if (e.settled) continue
+    for (const c of e.contributions) b[c.person] = (b[c.person] ?? 0) + c.amount
+    for (const [id, s] of Object.entries(sharesOf(e))) b[id] = (b[id] ?? 0) - s
+  }
+  for (const p of payments) {
+    b[p.from] = (b[p.from] ?? 0) + p.amount
+    b[p.to] = (b[p.to] ?? 0) - p.amount
+  }
+  return b
+}
+
+/** Fewest transfers that leave everyone even: biggest debtor pays biggest creditor, repeat. */
+export function settle(b: Record<string, number>) {
+  const debt = Object.entries(b).filter(([, v]) => v < -0.5).map(([id, v]) => ({ id, v: -v }))
+  const cred = Object.entries(b).filter(([, v]) => v > 0.5).map(([id, v]) => ({ id, v }))
+  const out: { from: string; to: string; amount: number }[] = []
+  while (debt.length && cred.length) {
+    debt.sort((a, z) => z.v - a.v)
+    cred.sort((a, z) => z.v - a.v)
+    const d = debt[0]
+    const c = cred[0]
+    const amount = Math.round(Math.min(d.v, c.v))
+    if (amount > 0) out.push({ from: d.id, to: c.id, amount })
+    d.v -= amount
+    c.v -= amount
+    if (d.v < 0.5) debt.shift()
+    if (c.v < 0.5) cred.shift()
+  }
+  return out
+}
+
+export function dayLabel(ts: number) {
+  const d = new Date(ts)
+  const today = new Date()
+  const diff = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / DAY)
+  if (diff === 0) return 'Hoy'
+  if (diff === 1) return 'Ayer'
+  return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+}
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+/** Reads "50000", "50.000", "50k" or "50 mil" as pesos. */
+export function parseMoney(input: string) {
+  const t = input.trim().toLowerCase()
+  const thousands = /(k|mil)\s*$/.test(t)
+  const n = parseFloat(t.replace(/[^\d,]/g, '').replace(',', '.'))
+  if (!isFinite(n)) return 0
+  return Math.round(thousands ? n * 1000 : n)
+}
+
+/** Writes an amount as it is typed with thousands dots: "100000" → "100.000", "1500,5" → "1.500,5". */
+export function formatAmountInput(input: string) {
+  const clean = input.replace(/[^\d,]/g, '')
+  const [int, ...rest] = clean.split(',')
+  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return rest.length ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
+}
