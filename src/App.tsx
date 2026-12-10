@@ -176,7 +176,22 @@ export default function App() {
         />
       )}
 
-      {view === 'amigos' && <Friends friends={friends} setFriends={setFriends} bal={bal} expenses={expenses} onAdd={() => setAddingFriend(true)} />}
+      {view === 'amigos' && (
+        <Friends
+          friends={friends}
+          setFriends={setFriends}
+          bal={bal}
+          expenses={expenses}
+          onAdd={() => setAddingFriend(true)}
+          onReset={() => {
+            setExpenses([])
+            setFriends([])
+            setPayments([])
+            setView('gastos')
+            toast.success('Listo, empezás de cero', { description: 'Sumá a tus amigos desde la pestaña Amigos' })
+          }}
+        />
+      )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <GlassButton size="xl" className="pointer-events-auto" onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
@@ -325,14 +340,7 @@ function Accounts({
         })}
       </ul>
 
-      <div className="mt-6 flex items-center justify-between pr-5">
-        <SectionTitle>Para quedar a mano</SectionTitle>
-        {transfers.length > 0 && (
-          <GlassButton size="sm" onClick={share}>
-            Compartir
-          </GlassButton>
-        )}
-      </div>
+      <SectionTitle className="mt-6">Para quedar a mano</SectionTitle>
       {transfers.length === 0 ? (
         <p className="px-5 py-6 text-center text-[15px] text-neutral-400">Todos están a mano 🎉</p>
       ) : (
@@ -358,6 +366,13 @@ function Accounts({
             </li>
           ))}
         </ul>
+      )}
+      {transfers.length > 0 && (
+        <div className="mx-5 mt-4">
+          <GlassButton size="lg" material="tinted" className="w-full bg-emerald-500 text-white" icon={<ShareIcon />} iconPosition="start" onClick={share}>
+            Compartir en el grupo
+          </GlassButton>
+        </div>
       )}
 
       {payments.length > 0 && (
@@ -400,6 +415,14 @@ function Empty({ children }: { children: string }) {
   return <li className="px-8 py-16 text-center text-[15px] text-neutral-400">{children}</li>
 }
 
+function ShareIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V12" />
+    </svg>
+  )
+}
+
 function Plus({ size = 13 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -414,13 +437,16 @@ function Friends({
   bal,
   expenses,
   onAdd,
+  onReset,
 }: {
   friends: Friend[]
   setFriends: (f: Friend[]) => void
   bal: Record<string, number>
   expenses: Expense[]
   onAdd: () => void
+  onReset: () => void
 }) {
+  const [confirmReset, setConfirmReset] = useState(false)
   return (
     <div className="mt-3">
       <button onClick={onAdd} className="mx-5 mb-1 flex h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl bg-[#111] text-[15px] font-semibold text-white transition active:scale-[.98]">
@@ -453,6 +479,26 @@ function Friends({
           )
         })}
       </ul>
+
+      <div className="mx-5 mt-8 border-t border-neutral-100 pt-6 text-center">
+        <GlassButton material="tinted" pull={false} className="bg-neutral-100 text-rose-500" onClick={() => setConfirmReset(true)}>
+          Empezar de cero
+        </GlassButton>
+        <p className="mt-2 text-[12px] text-neutral-400">Borra los ejemplos y todo lo cargado en este teléfono.</p>
+      </div>
+
+      <GlassDialog alert open={confirmReset} onOpenChange={setConfirmReset}>
+        <GlassDialogContent tint={0.9}>
+          <GlassDialogTitle>¿Empezar de cero?</GlassDialogTitle>
+          <GlassDialogDescription>Se borran todas las cuentas, los amigos y las transferencias guardadas en este teléfono. No se puede deshacer.</GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose>Cancelar</GlassDialogClose>
+            <GlassDialogClose variant="destructive" onClick={onReset}>
+              Borrar todo
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </div>
   )
 }
