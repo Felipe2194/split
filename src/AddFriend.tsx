@@ -45,7 +45,7 @@ export function AddFriendDialog({ open, onOpenChange, onAdd }: { open: boolean; 
             <button
               type="button"
               onClick={pick}
-              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#111] text-[15px] font-semibold text-white transition active:scale-[.98]"
+              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 text-[15px] font-semibold text-white transition active:scale-[.98]"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="4" y="3" width="16" height="18" rx="3" />
@@ -54,12 +54,12 @@ export function AddFriendDialog({ open, onOpenChange, onAdd }: { open: boolean; 
               </svg>
               Elegir de contactos
             </button>
-            <div className="my-3 flex items-center gap-3 text-[12px] text-black/40">
-              <span className="h-px flex-1 bg-black/10" />o a mano<span className="h-px flex-1 bg-black/10" />
+            <div className="my-3 flex items-center gap-3 text-[12px] text-white/40">
+              <span className="h-px flex-1 bg-white/10" />o a mano<span className="h-px flex-1 bg-white/10" />
             </div>
           </>
         )}
-        {error && <p className="mt-3 text-[13px] text-rose-500">{error}</p>}
+        {error && <p className="mt-3 text-[13px] text-rose-400">{error}</p>}
 
         <form
           className={`flex flex-col gap-2.5 ${canPickContacts ? '' : 'mt-4'}`}
@@ -75,7 +75,7 @@ export function AddFriendDialog({ open, onOpenChange, onAdd }: { open: boolean; 
             name="name"
             autoComplete="name"
             placeholder="Nombre"
-            className="h-11 rounded-2xl bg-black/5 px-4 text-[16px] outline-none"
+            className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35"
           />
           <input
             value={phone}
@@ -84,7 +84,7 @@ export function AddFriendDialog({ open, onOpenChange, onAdd }: { open: boolean; 
             type="tel"
             autoComplete="tel"
             placeholder="Teléfono (opcional)"
-            className="h-11 rounded-2xl bg-black/5 px-4 text-[16px] outline-none"
+            className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35"
           />
           <button type="submit" hidden />
         </form>

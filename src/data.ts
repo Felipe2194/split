@@ -185,3 +185,37 @@ export function formatAmountInput(input: string) {
   const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   return rest.length ? `${grouped},${rest.join('').slice(0, 2)}` : grouped
 }
+
+type Transfer = { from: string; to: string; amount: number }
+
+/** Who sends money to whom to settle one bill on its own. */
+export function billTransfers(e: Pick<Expense, 'participants' | 'payer' | 'contributions'>): Transfer[] {
+  const shares = sharesOf(e)
+  const ids = [...new Set([...Object.keys(shares), ...e.contributions.map((c) => c.person)])]
+  return settle(Object.fromEntries(ids.map((id) => [id, spentBy(e, id) - (shares[id] ?? 0)])))
+}
+
+/** The text sent to a group chat for one get-together: what each one put in, then who pays whom. */
+export function billMessage(e: Pick<Expense, 'title' | 'icon' | 'participants' | 'payer' | 'contributions'>, named: (id: string) => string) {
+  const n = e.participants.length
+  const shares = sharesOf(e)
+  const each = shares[e.participants[n - 1]] ?? 0
+  const put = new Map<string, { amount: number; notes: string[] }>()
+  for (const c of e.contributions) {
+    const p = put.get(c.person) ?? { amount: 0, notes: [] }
+    p.amount += c.amount
+    if (c.note && !p.notes.includes(c.note)) p.notes.push(c.note)
+    put.set(c.person, p)
+  }
+  const transfers = billTransfers(e)
+  return [
+    `${e.icon} ${e.title} · ${money(totalOf(e))}`,
+    `${n} personas · ${money(each)} c/u`,
+    '',
+    'Lo que puso cada uno:',
+    ...[...put].map(([id, p]) => `• ${named(id)}: ${money(p.amount)}${p.notes.length ? ` (${p.notes.join(', ')})` : ''}`),
+    '',
+    transfers.length ? 'Para quedar a mano:' : 'Ya estamos todos a mano 🙌',
+    ...transfers.map((t) => `• ${named(t.from)} le transfiere ${money(t.amount)} a ${named(t.to)}`),
+  ].join('\n')
+}

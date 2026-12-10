@@ -10,6 +10,8 @@ import {
   SEED_EXPENSES,
   SEED_FRIENDS,
   balances,
+  billMessage,
+  billTransfers,
   dayLabel,
   loadExpenses,
   formatAmountInput,
@@ -26,6 +28,7 @@ import {
   type Payment,
   type Person,
 } from './data'
+import { shareText } from './share'
 import { GooFilter, SplitSheet } from './SplitSheet'
 
 type View = 'gastos' | 'cuentas' | 'amigos'
@@ -79,19 +82,20 @@ export default function App() {
   const mine = Math.round(bal[ME] ?? 0)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-white pt-[max(1rem,env(safe-area-inset-top))] pb-36 text-[#111]">
+    <div className="relative isolate mx-auto min-h-dvh max-w-[480px] pt-[max(1rem,env(safe-area-inset-top))] pb-36 text-white">
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(70%_100%_at_50%_0%,rgba(124,58,237,.32),rgba(124,58,237,.08)_55%,transparent_80%)]" />
       <GooFilter />
 
       <header className="flex items-center gap-3 px-5 pt-2">
         <Avatar friend={ME} size={40} />
-        <h1 className="flex-1 text-[26px] font-extrabold tracking-tight">Split</h1>
+        <h1 className="flex-1 bg-linear-to-r from-white to-violet-300 bg-clip-text text-[26px] font-extrabold tracking-tight text-transparent">Split</h1>
       </header>
 
       <section className="mx-5 mt-5 grid grid-cols-2 gap-3">
         <Stat
           label={mine > 0 ? 'Te deben' : mine < 0 ? 'Debés' : 'Tu saldo'}
           value={money(Math.abs(mine))}
-          tone={mine > 0 ? 'text-emerald-600' : mine < 0 ? 'text-rose-500' : ''}
+          tone={mine > 0 ? 'text-violet-300' : mine < 0 ? 'text-rose-400' : ''}
           hint={mine === 0 ? 'Estás a mano' : 'Ver en Cuentas'}
         />
         <Stat label="Gasto del grupo" value={money(total)} hint={`${expenses.length} gasto${expenses.length === 1 ? '' : 's'}`} />
@@ -103,6 +107,7 @@ export default function App() {
           value={view}
           onValueChange={(v) => setView(v as View)}
           className="w-full"
+          highlightClassName="bg-linear-to-b from-violet-500 to-violet-700 shadow-[0_4px_16px_-4px_rgba(139,92,246,.7)]"
           options={[
             { value: 'gastos', label: 'Gastos' },
             { value: 'cuentas', label: `Cuentas${transfers.length ? ` · ${transfers.length}` : ''}` },
@@ -118,37 +123,32 @@ export default function App() {
             const split = e.participants.length > 1
             return (
               <li key={e.id}>
-                <button onClick={() => setSplitting(e)} className={`flex w-full items-center gap-3.5 px-5 py-3 text-left transition-opacity active:bg-neutral-50 ${e.settled ? 'opacity-60' : ''}`}>
+                <button onClick={() => setSplitting(e)} className={`flex w-full items-center gap-3.5 px-5 py-3 text-left transition-opacity active:bg-white/[.04] ${e.settled ? 'opacity-60' : ''}`}>
                   <div className="relative">
-                    <div className="grid size-12 place-items-center rounded-full bg-neutral-100 text-[22px]">{e.icon}</div>
-                    <Avatar friend={person(e.payer)} size={20} className="absolute -right-1 -bottom-1 ring-2 ring-white" />
+                    <div className="grid size-12 place-items-center rounded-full bg-white/[.06] text-[22px] ring-1 ring-white/[.06]">{e.icon}</div>
+                    <Avatar friend={person(e.payer)} size={20} className="absolute -right-1 -bottom-1 ring-2 ring-[#09080d]" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[16px] font-semibold">{e.title}</p>
-                    <p className="truncate text-[13px] text-neutral-500">
+                    <p className="truncate text-[13px] text-white/45">
                       {whoPaid(e)} · {dayLabel(e.date)}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className="text-[16px] font-bold tabular-nums">{money(totalOf(e))}</span>
                     {e.settled ? (
-                      <span className="flex h-6 items-center gap-1 rounded-full bg-emerald-50 px-2 text-[12px] font-semibold text-emerald-600">
-                        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M3.5 8.5l3 3 6-7" />
-                        </svg>
-                        Saldada
-                      </span>
+                      <SettledChip />
                     ) : split ? (
                       <div className="flex items-center gap-1">
                         <div className="flex -space-x-1.5">
                           {e.participants.slice(0, 4).map((id) => (
-                            <Avatar key={id} friend={person(id)} size={18} className="ring-2 ring-white" />
+                            <Avatar key={id} friend={person(id)} size={18} className="ring-2 ring-[#09080d]" />
                           ))}
                         </div>
-                        <span className="text-[12px] text-neutral-500">{money(sharesOf(e)[e.participants[e.participants.length - 1]])} c/u</span>
+                        <span className="text-[12px] text-white/45">{money(sharesOf(e)[e.participants[e.participants.length - 1]])} c/u</span>
                       </div>
                     ) : (
-                      <span className="flex h-7 items-center gap-1 rounded-full bg-[#111] pr-3 pl-2.5 text-[13px] font-semibold text-white">
+                      <span className="flex h-7 items-center gap-1 rounded-full bg-linear-to-b from-violet-500 to-violet-700 pr-3 pl-2.5 text-[13px] font-semibold text-white shadow-[0_4px_14px_-4px_rgba(139,92,246,.8)]">
                         <Plus size={11} /> Dividir
                       </span>
                     )}
@@ -166,6 +166,8 @@ export default function App() {
           bal={bal}
           transfers={transfers}
           payments={payments}
+          expenses={expenses}
+          onOpen={setSplitting}
           person={person}
           nameOf={nameOf}
           onPaid={(t) => {
@@ -194,7 +196,7 @@ export default function App() {
       )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <GlassButton size="xl" className="pointer-events-auto" onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
+        <GlassButton size="xl" material="tinted" className="pointer-events-auto bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]" onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
           Nuevo gasto
         </GlassButton>
       </div>
@@ -281,115 +283,172 @@ function Accounts({
   bal,
   transfers,
   payments,
+  expenses,
   person,
   nameOf,
   onPaid,
   onUndo,
+  onOpen,
 }: {
   people: string[]
   bal: Record<string, number>
   transfers: { from: string; to: string; amount: number }[]
   payments: Payment[]
+  expenses: Expense[]
   person: (id: string) => Person
   nameOf: (id: string) => string
   onPaid: (t: { from: string; to: string; amount: number }) => void
   onUndo: (id: string) => void
+  onOpen: (e: Expense) => void
 }) {
+  const [scope, setScope] = useState<'todos' | 'juntadas'>('todos')
+  const [open, setOpen] = useState<string | null>(null)
+  // The group reads these messages, so you go by your name instead of "Vos".
+  const named = (id: string) => (id === ME ? MY_NAME : nameOf(id))
   const max = Math.max(1, ...people.map((id) => Math.abs(bal[id] ?? 0)))
-  const share = async () => {
-    // The group reads this, so you go by your name instead of "Vos".
-    const named = (id: string) => (id === ME ? MY_NAME : nameOf(id))
-    const text = ['Split · Cómo quedamos a mano', ...transfers.map((t) => `• ${named(t.from)} le transfiere ${money(t.amount)} a ${named(t.to)}`)].join('\n')
-    try {
-      if (navigator.share) await navigator.share({ text })
-      else {
-        await navigator.clipboard.writeText(text)
-        toast.success('Resumen copiado', { description: 'Pegalo en el grupo' })
-      }
-    } catch {
-      /* the person closed the share sheet */
-    }
-  }
+  const outings = expenses.filter((e) => e.participants.length > 1)
+  const shareAll = () =>
+    shareText(['Split · Cómo quedamos a mano con todos', '', ...transfers.map((t) => `• ${named(t.from)} le transfiere ${money(t.amount)} a ${named(t.to)}`)].join('\n'))
 
   return (
     <div className="mt-4">
-      <SectionTitle>Saldos</SectionTitle>
-      <ul className="px-5">
-        {people.map((id) => {
-          const v = Math.round(bal[id] ?? 0)
-          return (
-            <li key={id} className="flex items-center gap-3 py-2">
-              <Avatar friend={person(id)} size={36} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-[15px] font-semibold">{nameOf(id)}</p>
-                  <p className={`text-[14px] font-bold tabular-nums ${v > 0 ? 'text-emerald-600' : v < 0 ? 'text-rose-500' : 'text-neutral-400'}`}>
-                    {v === 0 ? 'A mano' : `${v > 0 ? (id === ME ? 'Te deben' : 'Le deben') : id === ME ? 'Debés' : 'Debe'} ${money(Math.abs(v))}`}
-                  </p>
-                </div>
-                <div className="relative mt-1.5 h-1.5 rounded-full bg-neutral-100">
-                  <div
-                    className={`absolute top-0 h-full rounded-full transition-all duration-500 ${v >= 0 ? 'left-1/2 bg-emerald-500' : 'right-1/2 bg-rose-400'}`}
-                    style={{ width: `${(Math.abs(v) / max) * 50}%` }}
-                  />
-                  <div className="absolute top-[-2px] left-1/2 h-2.5 w-px bg-neutral-300" />
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="px-5">
+        <GlassTabs
+          aria-label="Ver cuentas"
+          size="sm"
+          value={scope}
+          onValueChange={(v) => setScope(v as 'todos' | 'juntadas')}
+          highlightClassName="bg-white/15"
+          options={[
+            { value: 'todos', label: 'Con todos' },
+            { value: 'juntadas', label: `Por juntada${outings.length ? ` · ${outings.length}` : ''}` },
+          ]}
+        />
+      </div>
 
-      <SectionTitle className="mt-6">Para quedar a mano</SectionTitle>
-      {transfers.length === 0 ? (
-        <p className="px-5 py-6 text-center text-[15px] text-neutral-400">Todos están a mano 🎉</p>
-      ) : (
-        <ul className="mx-5 overflow-hidden rounded-3xl bg-neutral-100/80">
-          {transfers.map((t) => (
-            <li key={`${t.from}-${t.to}`} className="flex items-center gap-3 border-b border-white px-4 py-3 last:border-0">
-              <div className="flex items-center">
-                <Avatar friend={person(t.from)} size={34} />
-                <svg width="22" height="12" viewBox="0 0 22 12" className="mx-0.5 text-neutral-400" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M2 6h17M14 1.5L19 6l-5 4.5" />
-                </svg>
-                <Avatar friend={person(t.to)} size={34} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold">
-                  {nameOf(t.from)} → {nameOf(t.to)}
-                </p>
-                <p className="text-[16px] font-bold tabular-nums">{money(t.amount)}</p>
-              </div>
-              <button onClick={() => onPaid(t)} className="h-8 rounded-full bg-[#111] px-3.5 text-[13px] font-semibold text-white transition active:scale-90">
-                Hecho
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {transfers.length > 0 && (
-        <div className="mx-5 mt-4">
-          <GlassButton size="lg" material="tinted" className="w-full bg-emerald-500 text-white" icon={<ShareIcon />} iconPosition="start" onClick={share}>
-            Compartir en el grupo
-          </GlassButton>
-        </div>
-      )}
-
-      {payments.length > 0 && (
+      {scope === 'todos' ? (
         <>
-          <SectionTitle className="mt-6">Transferencias hechas</SectionTitle>
+          <SectionTitle className="mt-5">Saldos</SectionTitle>
           <ul className="px-5">
-            {payments.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 py-2 text-[14px]">
-                <span className="grid size-6 place-items-center rounded-full bg-emerald-100 text-emerald-600">✓</span>
-                <span className="flex-1 truncate">
-                  {nameOf(p.from)} → {nameOf(p.to)} · <b className="tabular-nums">{money(p.amount)}</b>
-                </span>
-                <button onClick={() => onUndo(p.id)} className="text-[13px] font-medium text-neutral-400 active:text-neutral-700">
-                  Deshacer
-                </button>
-              </li>
-            ))}
+            {people.map((id) => {
+              const v = Math.round(bal[id] ?? 0)
+              return (
+                <li key={id} className="flex items-center gap-3 py-2">
+                  <Avatar friend={person(id)} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate text-[15px] font-semibold">{nameOf(id)}</p>
+                      <p className={`text-[14px] font-bold tabular-nums ${v > 0 ? 'text-violet-300' : v < 0 ? 'text-rose-400' : 'text-white/35'}`}>
+                        {v === 0 ? 'A mano' : `${v > 0 ? (id === ME ? 'Te deben' : 'Le deben') : id === ME ? 'Debés' : 'Debe'} ${money(Math.abs(v))}`}
+                      </p>
+                    </div>
+                    <div className="relative mt-1.5 h-1.5 rounded-full bg-white/[.06]">
+                      <div
+                        className={`absolute top-0 h-full rounded-full transition-all duration-500 ${v >= 0 ? 'left-1/2 bg-linear-to-r from-violet-500 to-fuchsia-400' : 'right-1/2 bg-rose-400/80'}`}
+                        style={{ width: `${(Math.abs(v) / max) * 50}%` }}
+                      />
+                      <div className="absolute top-[-2px] left-1/2 h-2.5 w-px bg-white/20" />
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+
+          <SectionTitle className="mt-6">Para quedar a mano</SectionTitle>
+          {transfers.length === 0 ? (
+            <p className="px-5 py-6 text-center text-[15px] text-white/40">Todos están a mano 🎉</p>
+          ) : (
+            <TransferList transfers={transfers} person={person} nameOf={nameOf} onPaid={onPaid} />
+          )}
+          {transfers.length > 0 && (
+            <div className="mx-5 mt-4">
+              <GlassButton size="lg" material="tinted" className="w-full bg-violet-600 text-white" icon={<ShareIcon />} iconPosition="start" onClick={shareAll}>
+                Compartir en el grupo
+              </GlassButton>
+            </div>
+          )}
+
+          {payments.length > 0 && (
+            <>
+              <SectionTitle className="mt-6">Transferencias hechas</SectionTitle>
+              <ul className="px-5">
+                {payments.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 py-2 text-[14px]">
+                    <span className="grid size-6 place-items-center rounded-full bg-violet-500/20 text-[12px] text-violet-300">✓</span>
+                    <span className="flex-1 truncate text-white/80">
+                      {nameOf(p.from)} → {nameOf(p.to)} · <b className="text-white tabular-nums">{money(p.amount)}</b>
+                    </span>
+                    <span className="text-[12px] text-white/30">{dayLabel(p.date)}</span>
+                    <button onClick={() => onUndo(p.id)} className="text-[13px] font-medium text-white/40 active:text-white">
+                      Deshacer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="px-5 pt-4 pb-2 text-[13px] text-white/40">Cada juntada por separado: tocá una para ver quién le pasa a quién y mandarlo al grupo.</p>
+          {outings.length === 0 && <p className="px-8 py-12 text-center text-[15px] text-white/40">Todavía no dividiste ninguna cuenta.</p>}
+          <ul className="flex flex-col gap-2.5 px-5">
+            {outings.map((e) => {
+              const ts = billTransfers(e)
+              const expanded = open === e.id
+              return (
+                <li key={e.id} className={`overflow-hidden rounded-3xl bg-white/[.04] ring-1 transition ${expanded ? 'ring-violet-400/30' : 'ring-white/[.06]'}`}>
+                  <button onClick={() => setOpen(expanded ? null : e.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left" aria-expanded={expanded}>
+                    <div className="grid size-11 shrink-0 place-items-center rounded-full bg-white/[.06] text-[20px]">{e.icon}</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold">{e.title}</p>
+                      <p className="truncate text-[12px] text-white/45">
+                        {dayLabel(e.date)} · {e.participants.length} personas · {money(totalOf(e))}
+                      </p>
+                    </div>
+                    {e.settled ? (
+                      <SettledChip />
+                    ) : (
+                      <span className="rounded-full bg-violet-500/15 px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-violet-300">
+                        {ts.length} {ts.length === 1 ? 'pase' : 'pases'}
+                      </span>
+                    )}
+                    <svg width="12" height="12" viewBox="0 0 12 12" className={`shrink-0 text-white/30 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M2.5 4.5L6 8l3.5-3.5" />
+                    </svg>
+                  </button>
+                  {expanded && (
+                    <div className="animate-rise px-4 pb-4">
+                      {ts.length === 0 ? (
+                        <p className="py-2 text-[14px] text-white/45">Nadie le debe nada a nadie en esta juntada.</p>
+                      ) : (
+                        <ul className="border-t border-white/[.06] pt-1">
+                          {ts.map((t) => (
+                            <li key={`${t.from}-${t.to}`} className="flex items-center gap-2 py-1.5 text-[14px]">
+                              <Avatar friend={person(t.from)} size={24} />
+                              <span className="truncate font-medium">{nameOf(t.from)}</span>
+                              <Arrow />
+                              <Avatar friend={person(t.to)} size={24} />
+                              <span className="truncate font-medium">{nameOf(t.to)}</span>
+                              <span className="ml-auto pl-2 font-bold whitespace-nowrap tabular-nums">{money(t.amount)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-3 flex gap-2">
+                        <GlassButton material="tinted" pull={false} className="flex-1 bg-violet-600 text-white" icon={<ShareIcon />} iconPosition="start" onClick={() => shareText(billMessage(e, named))}>
+                          Enviar al grupo
+                        </GlassButton>
+                        <GlassButton material="tinted" pull={false} className="bg-[#241e33] text-white" onClick={() => onOpen(e)}>
+                          Ver cuenta
+                        </GlassButton>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </>
       )}
@@ -397,22 +456,76 @@ function Accounts({
   )
 }
 
+function TransferList({
+  transfers,
+  person,
+  nameOf,
+  onPaid,
+}: {
+  transfers: { from: string; to: string; amount: number }[]
+  person: (id: string) => Person
+  nameOf: (id: string) => string
+  onPaid: (t: { from: string; to: string; amount: number }) => void
+}) {
+  return (
+    <ul className="mx-5 overflow-hidden rounded-3xl bg-white/[.04] ring-1 ring-white/[.06]">
+      {transfers.map((t) => (
+        <li key={`${t.from}-${t.to}`} className="flex items-center gap-3 border-b border-white/[.06] px-4 py-3 last:border-0">
+          <div className="flex items-center">
+            <Avatar friend={person(t.from)} size={34} />
+            <Arrow className="mx-0.5" />
+            <Avatar friend={person(t.to)} size={34} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] font-semibold text-white/80">
+              {nameOf(t.from)} → {nameOf(t.to)}
+            </p>
+            <p className="text-[16px] font-bold tabular-nums">{money(t.amount)}</p>
+          </div>
+          <button onClick={() => onPaid(t)} className="h-8 rounded-full bg-white/10 px-3.5 text-[13px] font-semibold text-white ring-1 ring-white/10 transition active:scale-90 active:bg-violet-600">
+            Hecho
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Arrow({ className = '' }: { className?: string }) {
+  return (
+    <svg width="18" height="10" viewBox="0 0 22 12" className={`shrink-0 text-white/35 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 6h17M14 1.5L19 6l-5 4.5" />
+    </svg>
+  )
+}
+
+function SettledChip() {
+  return (
+    <span className="flex h-6 items-center gap-1 rounded-full bg-violet-500/15 px-2 text-[12px] font-semibold whitespace-nowrap text-violet-300">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M3.5 8.5l3 3 6-7" />
+      </svg>
+      Saldada
+    </span>
+  )
+}
+
 function Stat({ label, value, hint, tone = '' }: { label: string; value: string; hint: string; tone?: string }) {
   return (
-    <div className="rounded-3xl bg-neutral-100/80 p-4">
-      <p className="text-[13px] font-medium text-neutral-500">{label}</p>
+    <div className="rounded-3xl bg-white/[.04] p-4 ring-1 ring-white/[.06]">
+      <p className="text-[13px] font-medium text-white/50">{label}</p>
       <p className={`mt-1 text-[24px] leading-tight font-extrabold tracking-tight tabular-nums ${tone}`}>{value}</p>
-      <p className="mt-0.5 text-[12px] text-neutral-400">{hint}</p>
+      <p className="mt-0.5 text-[12px] text-white/35">{hint}</p>
     </div>
   )
 }
 
 function SectionTitle({ children, className = '' }: { children: string; className?: string }) {
-  return <h2 className={`px-5 pb-1 text-[13px] font-semibold tracking-wide text-neutral-400 uppercase ${className}`}>{children}</h2>
+  return <h2 className={`px-5 pb-1 text-[13px] font-semibold tracking-[.12em] text-violet-300/60 uppercase ${className}`}>{children}</h2>
 }
 
 function Empty({ children }: { children: string }) {
-  return <li className="px-8 py-16 text-center text-[15px] text-neutral-400">{children}</li>
+  return <li className="px-8 py-16 text-center text-[15px] text-white/40">{children}</li>
 }
 
 function ShareIcon() {
@@ -449,7 +562,7 @@ function Friends({
   const [confirmReset, setConfirmReset] = useState(false)
   return (
     <div className="mt-3">
-      <button onClick={onAdd} className="mx-5 mb-1 flex h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl bg-[#111] text-[15px] font-semibold text-white transition active:scale-[.98]">
+      <button onClick={onAdd} className="mx-5 mb-1 flex h-12 w-[calc(100%-2.5rem)] items-center justify-center gap-2 rounded-2xl bg-white/[.06] text-[15px] font-semibold text-white ring-1 ring-violet-400/25 transition active:scale-[.98] active:bg-violet-600">
         <Plus size={13} /> Agregar amigo
       </button>
       <ul>
@@ -462,15 +575,15 @@ function Friends({
               <Avatar friend={f} size={48} />
               <div className="flex-1">
                 <p className="text-[16px] font-semibold">{f.name}</p>
-                {f.phone && <p className="text-[12px] text-neutral-400">{f.phone}</p>}
-                <p className="text-[13px] text-neutral-500">
+                {f.phone && <p className="text-[12px] text-white/35">{f.phone}</p>}
+                <p className="text-[13px] text-white/45">
                   Pagó {money(paid)} ·{' '}
-                  <span className={v > 0 ? 'text-emerald-600' : v < 0 ? 'text-rose-500' : ''}>{v === 0 ? 'a mano' : v > 0 ? `le deben ${money(v)}` : `debe ${money(-v)}`}</span>
+                  <span className={v > 0 ? 'text-violet-300' : v < 0 ? 'text-rose-400' : ''}>{v === 0 ? 'a mano' : v > 0 ? `le deben ${money(v)}` : `debe ${money(-v)}`}</span>
                 </p>
               </div>
               <button
                 onClick={() => (used ? toast('Tiene gastos cargados', { description: 'Eliminá o editá esos gastos primero' }) : setFriends(friends.filter((x) => x.id !== f.id)))}
-                className={`text-[13px] font-medium ${used ? 'text-neutral-300' : 'text-neutral-400 active:text-red-500'}`}
+                className={`text-[13px] font-medium ${used ? 'text-white/20' : 'text-white/45 active:text-rose-400'}`}
                 aria-label={`Quitar a ${f.name}`}
               >
                 Quitar
@@ -480,11 +593,11 @@ function Friends({
         })}
       </ul>
 
-      <div className="mx-5 mt-8 border-t border-neutral-100 pt-6 text-center">
-        <GlassButton material="tinted" pull={false} className="bg-neutral-100 text-rose-500" onClick={() => setConfirmReset(true)}>
+      <div className="mx-5 mt-8 border-t border-white/[.06] pt-6 text-center">
+        <GlassButton material="tinted" pull={false} className="bg-white/[.07] text-rose-400" onClick={() => setConfirmReset(true)}>
           Empezar de cero
         </GlassButton>
-        <p className="mt-2 text-[12px] text-neutral-400">Borra los ejemplos y todo lo cargado en este teléfono.</p>
+        <p className="mt-2 text-[12px] text-white/35">Borra los ejemplos y todo lo cargado en este teléfono.</p>
       </div>
 
       <GlassDialog alert open={confirmReset} onOpenChange={setConfirmReset}>
@@ -540,16 +653,16 @@ function NewExpense({
           <div className="flex flex-wrap gap-x-1.5 gap-y-2">
             {people.map((id) => (
               <button key={id} type="button" onClick={() => setPayer(id)} className="flex w-11 shrink-0 flex-col items-center gap-1" aria-pressed={payer === id}>
-                <Avatar friend={person(id)} size={36} className={`transition ${payer === id ? 'ring-2 ring-[#111] ring-offset-2' : 'opacity-50'}`} />
-                <span className={`text-[11px] ${payer === id ? 'font-semibold' : 'text-black/50'}`}>{nameOf(id)}</span>
+                <Avatar friend={person(id)} size={36} className={`transition ${payer === id ? 'outline-2 outline-offset-2 outline-violet-400' : 'opacity-50'}`} />
+                <span className={`text-[11px] ${payer === id ? 'font-semibold' : 'text-white/50'}`}>{nameOf(id)}</span>
               </button>
             ))}
           </div>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="¿Qué se pagó? Ej: Estadía en la casa" className="h-11 rounded-2xl bg-black/5 px-4 text-[16px] outline-none" />
-          <input value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} placeholder="$ 240.000" inputMode="decimal" className="h-11 rounded-2xl bg-black/5 px-4 text-[16px] font-semibold tabular-nums outline-none" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="¿Qué se pagó? Ej: Estadía en la casa" className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35" />
+          <input value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} placeholder="$ 240.000" inputMode="decimal" className="h-11 rounded-2xl bg-white/10 px-4 text-[16px] font-semibold tabular-nums outline-none placeholder:text-white/35" />
           <div className="flex flex-wrap gap-1.5">
             {ICONS.map((i) => (
-              <button key={i} type="button" onClick={() => setIcon(i)} className={`grid size-9 place-items-center rounded-full text-[18px] transition ${icon === i ? 'scale-110 bg-black/10' : 'bg-black/[.03]'}`}>
+              <button key={i} type="button" onClick={() => setIcon(i)} className={`grid size-9 place-items-center rounded-full text-[18px] transition ${icon === i ? 'scale-110 bg-violet-500/35' : 'bg-white/[.06]'}`}>
                 {i}
               </button>
             ))}
@@ -559,7 +672,7 @@ function NewExpense({
           <GlassDialogClose onClick={() => save(false)} disabled={!valid}>
             Solo guardar
           </GlassDialogClose>
-          <GlassDialogClose variant="solid" onClick={() => save(true)} disabled={!valid}>
+          <GlassDialogClose variant="solid" className="!bg-violet-600" onClick={() => save(true)} disabled={!valid}>
             Dividir
           </GlassDialogClose>
         </GlassDialogFooter>

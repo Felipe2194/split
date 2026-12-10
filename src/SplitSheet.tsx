@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassSlideToConfirm } from '@/components/liquid-glass'
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { Avatar } from './Avatar'
-import { ME, formatAmountInput, money, parseMoney, settle, sharesOf, spentBy, totalOf, uid, type Contribution, type Expense, type Person } from './data'
+import { shareText } from './share'
+import { ME, MY_NAME, billMessage, formatAmountInput, money, parseMoney, settle, sharesOf, spentBy, totalOf, uid, type Contribution, type Expense, type Person } from './data'
 
 type Pt = { x: number; y: number }
 type Drag = { id: string; from: 'row' | 'bill'; x: number; y: number; sx: number; sy: number; moved: boolean }
@@ -276,10 +277,10 @@ export function SplitSheet({
 
   return (
     <div className="fixed inset-x-0 z-40" style={{ top: vp.top, height: vp.height }} role="dialog" aria-modal="true" aria-label={`Dividir ${expense.title}`}>
-      <div className="absolute inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity duration-300" style={{ opacity: shown ? 1 : 0 }} onClick={close} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-[3px] transition-opacity duration-300" style={{ opacity: shown ? 1 : 0 }} onClick={close} />
       <div
         ref={sheetRef}
-        className={`absolute inset-x-2 mx-auto max-w-[440px] rounded-[44px] bg-[#111] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-2xl select-none ${summary ? 'touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]' : 'touch-none overflow-hidden'}`}
+        className={`absolute inset-x-2 mx-auto max-w-[440px] rounded-[44px] bg-[#110f17] bg-[radial-gradient(90%_45%_at_50%_0%,rgba(124,58,237,.22),transparent_70%)] ring-1 ring-violet-300/[.12] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-2xl select-none ${summary ? 'touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]' : 'touch-none overflow-hidden'}`}
         style={{
           bottom: 8,
           maxHeight: vp.height - 16,
@@ -291,7 +292,7 @@ export function SplitSheet({
         {/* Goo: white circles blurred together and thresholded into one liquid body */}
         <div className="pointer-events-none absolute inset-0 transition-opacity duration-200" style={{ filter: 'url(#goo)', opacity: strip ? 0 : 1 }}>
           {bubbles.map((b) => (
-            <div key={b.id + (b.leaving ? '-out' : '')} className={`absolute top-0 left-0 rounded-full bg-white ${b.leaving ? 'animate-pop' : ''}`} style={boxStyle(b)} />
+            <div key={b.id + (b.leaving ? '-out' : '')} className={`absolute top-0 left-0 rounded-full bg-[#f4f1ff] ${b.leaving ? 'animate-pop' : ''}`} style={boxStyle(b)} />
           ))}
         </div>
 
@@ -304,7 +305,7 @@ export function SplitSheet({
               <h2 key={total} className="animate-tick text-[26px] leading-tight font-bold tracking-tight tabular-nums">
                 {money(total)}
               </h2>
-              {settled && summary && <GlassBadge dotColor="#34d399">Saldada</GlassBadge>}
+              {settled && summary && <GlassBadge dotColor="#a78bfa">Saldada</GlassBadge>}
             </div>
             {!compact && (
               <p className="text-[13px] text-white/45">
@@ -338,7 +339,7 @@ export function SplitSheet({
                   className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13px] font-semibold tabular-nums transition ${editing === id ? 'bg-white text-black' : 'bg-white/[.08] text-white'}`}
                 >
                   <Avatar friend={person(id)} size={26} />
-                  <span className={n > 0 ? (editing === id ? 'text-emerald-600' : 'text-emerald-400') : ''}>
+                  <span className={n > 0 ? (editing === id ? 'text-violet-600' : 'text-violet-300') : ''}>
                     {n > 0 ? 'recibe ' : n < 0 ? 'pone ' : ''}
                     {n === 0 ? 'a mano' : money(Math.abs(n))}
                   </span>
@@ -371,7 +372,7 @@ export function SplitSheet({
                     ) : (
                       <Avatar friend={person(b.id)} size={b.r * 0.4} />
                     )}
-                    <span key={n} className={`animate-tick font-bold tracking-tight tabular-nums ${n > 0 ? 'text-emerald-600' : ''}`} style={{ fontSize: b.r * 0.28, lineHeight: 1.15 }}>
+                    <span key={n} className={`animate-tick font-bold tracking-tight tabular-nums ${n > 0 ? 'text-violet-600' : ''}`} style={{ fontSize: b.r * 0.28, lineHeight: 1.15 }}>
                       {n === 0 ? '✓' : money(Math.abs(n))}
                     </span>
                     <span className="font-medium text-black/40" style={{ fontSize: Math.max(8.5, b.r * 0.2), lineHeight: 1.1 }}>
@@ -441,7 +442,7 @@ export function SplitSheet({
                     size="lg"
                     material="tinted"
                     pull={false}
-                    className="w-full bg-neutral-800 text-white"
+                    className="w-full bg-[#241e33] text-white"
                     onClick={() => {
                       setSettled(false)
                       onSettle(false)
@@ -453,7 +454,7 @@ export function SplitSheet({
                   <GlassActionButton
                     size="lg"
                     material="tinted"
-                    className="w-full bg-emerald-500 text-white"
+                    className="w-full bg-violet-600 text-white"
                     pendingLabel="Saldando…"
                     successLabel="¡Cuenta saldada!"
                     icon={<Check />}
@@ -466,7 +467,14 @@ export function SplitSheet({
                     Marcar como saldada
                   </GlassActionButton>
                 )}
-                <GlassButtonGroup aria-label="Acciones de la cuenta" size="lg" material="tinted" className="mt-3 w-full bg-neutral-800 text-white">
+                <GlassButtonGroup aria-label="Acciones de la cuenta" size="lg" material="tinted" className="mt-3 w-full bg-[#241e33] text-white">
+                  <GlassButtonGroupItem
+                    className="flex-1"
+                    onClick={() => shareText(billMessage({ ...expense, participants: ids, contributions: contribs }, (id) => (id === ME ? MY_NAME : nameOf(id))))}
+                  >
+                    <Share /> Enviar
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupSeparator />
                   <GlassButtonGroupItem className="flex-1" onClick={() => setMode('edit')}>
                     <Pencil /> Editar
                   </GlassButtonGroupItem>
@@ -491,9 +499,9 @@ export function SplitSheet({
                     aria-label={on ? `Cargar lo que gastó ${nameOf(id)}` : `Sumar a ${nameOf(id)}`}
                   >
                     <div className="relative transition-opacity" style={{ opacity: lifted ? 0.15 : 1 }}>
-                      <Avatar friend={person(id)} size={46} className={on ? 'ring-2 ring-white/90 ring-offset-2 ring-offset-[#111]' : id === ME ? 'ring-1 ring-white/30' : ''} />
+                      <Avatar friend={person(id)} size={46} className={on ? 'ring-2 ring-violet-400 ring-offset-2 ring-offset-[#110f17]' : id === ME ? 'ring-1 ring-white/30' : ''} />
                       {on && (
-                        <span className="absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full bg-white text-[#111] ring-2 ring-[#111]">
+                        <span className="absolute -right-0.5 -bottom-0.5 grid size-[18px] place-items-center rounded-full bg-violet-500 text-white ring-2 ring-[#110f17]">
                           <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M2 5.2l2 2L8 3" />
                           </svg>
@@ -527,7 +535,7 @@ export function SplitSheet({
                   key={`${ids.join()}|${total}`}
                   size="lg"
                   className="w-full"
-                  fillClassName="bg-white text-black"
+                  fillClassName="bg-violet-500 text-white"
                   pendingLabel="Guardando"
                   successLabel="Listo"
                   onConfirm={async () => {
@@ -552,7 +560,7 @@ export function SplitSheet({
                     size="sm"
                     material="tinted"
                     pull={false}
-                    className="bg-neutral-800 px-4 text-rose-400"
+                    className="bg-[#241e33] px-4 text-rose-400"
                     icon={<Trash />}
                     iconPosition="start"
                     onClick={() => setConfirmDelete(true)}
@@ -593,6 +601,11 @@ export function SplitSheet({
 const Check = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M3.5 8.5l3 3 6-7" />
+  </svg>
+)
+const Share = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V12" />
   </svg>
 )
 const Pencil = () => (
@@ -662,12 +675,12 @@ function Editor({
             <p className="truncate text-[15px] font-semibold">{name === 'Vos' ? 'Lo que gastaste vos' : `Lo que gastó ${name}`}</p>
             <p className="text-[12px] text-white/45 tabular-nums">
               {spent ? `Gastó ${money(spent)}` : 'Nada todavía'} ·{' '}
-              <span key={net} className={`inline-block animate-tick font-semibold ${net > 0 ? 'text-emerald-400' : net < 0 ? 'text-white/80' : ''}`}>
+              <span key={net} className={`inline-block animate-tick font-semibold ${net > 0 ? 'text-violet-300' : net < 0 ? 'text-white/80' : ''}`}>
                 {net > 0 ? `recibe ${money(net)}` : net < 0 ? `pone ${money(-net)}` : 'a mano'}
               </span>
             </p>
           </div>
-          <button onClick={onDone} className="h-8 rounded-full bg-white px-4 text-[13px] font-semibold text-black active:scale-95">
+          <button onClick={onDone} className="h-8 rounded-full bg-violet-500 px-4 text-[13px] font-semibold text-white active:scale-95">
             Listo
           </button>
         </div>
@@ -713,7 +726,7 @@ function Editor({
             aria-label="En qué"
             className="h-11 min-w-0 flex-1 rounded-2xl bg-white/10 px-3 text-[16px] text-white outline-none placeholder:text-white/30 focus:bg-white/15"
           />
-          <button type="submit" disabled={value <= 0} aria-label="Agregar" onPointerDown={(e) => e.preventDefault()} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-black transition active:scale-90 disabled:opacity-30">
+          <button type="submit" disabled={value <= 0} aria-label="Agregar" onPointerDown={(e) => e.preventDefault()} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-500 text-white transition active:scale-90 disabled:opacity-30">
             <svg width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 1.5v9M1.5 6h9" />
             </svg>
@@ -737,7 +750,7 @@ function Editor({
                   inputRef.current?.focus()
                 }
               }}
-              className={`h-7 shrink-0 rounded-full px-2.5 text-[12px] font-medium transition ${note === n.slice(n.indexOf(' ') + 1) ? 'bg-white text-black' : 'bg-white/[.08] text-white/70'}`}
+              className={`h-7 shrink-0 rounded-full px-2.5 text-[12px] font-medium transition ${note === n.slice(n.indexOf(' ') + 1) ? 'bg-violet-500 text-white' : 'bg-white/[.08] text-white/70'}`}
             >
               {n}
             </button>

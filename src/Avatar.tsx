@@ -12,7 +12,7 @@ export function Avatar({ friend, size = 44, className = '', style }: { friend: F
         height: size,
         fontSize: size * 0.38,
         background: me
-          ? 'linear-gradient(145deg,#2b2b2b,#000)'
+          ? 'linear-gradient(145deg,#a78bfa,#5b21b6)'
           : `linear-gradient(145deg, hsl(${hue} 85% 68%), hsl(${(hue + 25) % 360} 75% 48%))`,
         ...style,
       }}
