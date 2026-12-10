@@ -3,7 +3,7 @@ import { GlassActionButton, GlassBadge, GlassButton, GlassButtonGroup, GlassButt
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle } from '@/components/liquid-glass/glass-dialog'
 import { Avatar } from './Avatar'
 import { shareText } from './share'
-import { ME, MY_NAME, billMessage, formatAmountInput, money, parseMoney, settle, sharesOf, spentBy, totalOf, uid, type Contribution, type Expense, type Person } from './data'
+import { ME, billMessage, formatAmountInput, money, parseMoney, settle, sharesOf, spentBy, totalOf, uid, type Contribution, type Expense, type Person } from './data'
 
 type Pt = { x: number; y: number }
 type Drag = { id: string; from: 'row' | 'bill'; x: number; y: number; sx: number; sy: number; moved: boolean }
@@ -72,6 +72,7 @@ export function SplitSheet({
   people: everyone,
   person,
   nameOf,
+  myName,
   onClose,
   onSave,
   onDelete,
@@ -83,6 +84,8 @@ export function SplitSheet({
   people: string[]
   person: (id: string) => Person
   nameOf: (id: string) => string
+  /** How you appear in messages to the group (inside the app you are "Vos"). */
+  myName: string
   onClose: () => void
   onSave: (next: Pick<Expense, 'participants' | 'contributions'>) => Promise<void>
   onDelete: () => void
@@ -470,7 +473,7 @@ export function SplitSheet({
                 <GlassButtonGroup aria-label="Acciones de la cuenta" size="lg" material="tinted" className="mt-3 w-full bg-[#241e33] text-white">
                   <GlassButtonGroupItem
                     className="flex-1"
-                    onClick={() => shareText(billMessage({ ...expense, participants: ids, contributions: contribs }, (id) => (id === ME ? MY_NAME : nameOf(id))))}
+                    onClick={() => shareText(billMessage({ ...expense, participants: ids, contributions: contribs }, (id) => (id === ME ? myName : nameOf(id))))}
                   >
                     <Share /> Enviar
                   </GlassButtonGroupItem>

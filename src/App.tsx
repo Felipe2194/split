@@ -5,8 +5,8 @@ import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { AddFriendDialog, type NewFriend } from './AddFriend'
 import { Avatar } from './Avatar'
 import {
+  FIRST_RUN,
   ME,
-  MY_NAME,
   SEED_EXPENSES,
   SEED_FRIENDS,
   balances,
@@ -30,14 +30,18 @@ import {
 } from './data'
 import { shareText } from './share'
 import { GooFilter, SplitSheet } from './SplitSheet'
+import { Welcome } from './Welcome'
 
 type View = 'gastos' | 'cuentas' | 'amigos'
 const ICONS = ['🍽️', '☕', '🍕', '🍺', '🛒', '🚕', '🏠', '🎟️', '✈️', '🎁']
 
 export default function App() {
-  const [expenses, setExpenses] = usePersisted<Expense[]>('split.v3.expenses', loadExpenses(SEED_EXPENSES))
-  const [friends, setFriends] = usePersisted<Friend[]>('split.v2.friends', SEED_FRIENDS)
+  const [expenses, setExpenses] = usePersisted<Expense[]>('split.v3.expenses', FIRST_RUN ? [] : loadExpenses(SEED_EXPENSES))
+  const [friends, setFriends] = usePersisted<Friend[]>('split.v2.friends', FIRST_RUN ? [] : SEED_FRIENDS)
   const [payments, setPayments] = usePersisted<Payment[]>('split.v2.payments', [])
+  // Who uses this phone. Phones from before the name was asked keep their data and are asked once.
+  const [myName, setMyName] = usePersisted<string>('split.name', '')
+  const [renaming, setRenaming] = useState(false)
   const [view, setView] = useState<View>('gastos')
   const [splitting, setSplitting] = useState<Expense | null>(null)
   const [adding, setAdding] = useState(false)
@@ -81,14 +85,33 @@ export default function App() {
   const total = expenses.reduce((s, e) => s + totalOf(e), 0)
   const mine = Math.round(bal[ME] ?? 0)
 
+  if (!myName)
+    return (
+      <>
+        <GooFilter />
+        <Welcome
+          onDone={(name) => {
+            setMyName(name)
+            setTimeout(() => toast.success(`¡Hola, ${name}!`, { description: friends.length ? 'Tus cuentas siguen acá' : 'Empezá sumando a tus amigos' }), 300)
+          }}
+        />
+        <GlassToaster gather={false} side="top" align="center" title="Avisos" labels={{ less: 'Ver menos', clear: 'Borrar' }} />
+      </>
+    )
+
   return (
     <div className="relative isolate mx-auto min-h-dvh max-w-[480px] pt-[max(1rem,env(safe-area-inset-top))] pb-36 text-white">
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(70%_100%_at_50%_0%,rgba(124,58,237,.32),rgba(124,58,237,.08)_55%,transparent_80%)]" />
       <GooFilter />
 
       <header className="flex items-center gap-3 px-5 pt-2">
-        <Avatar friend={ME} size={40} />
-        <h1 className="flex-1 bg-linear-to-r from-white to-violet-300 bg-clip-text text-[26px] font-extrabold tracking-tight text-transparent">Split</h1>
+        <button onClick={() => setRenaming(true)} aria-label={`Tu nombre: ${myName}. Cambiar`} className="rounded-full transition active:scale-90">
+          <Avatar friend={ME} size={40} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="bg-linear-to-r from-white to-violet-300 bg-clip-text text-[26px] leading-tight font-extrabold tracking-tight text-transparent">Split</h1>
+          <p className="truncate text-[12px] text-white/40">Hola, {myName}</p>
+        </div>
       </header>
 
       <section className="mx-5 mt-5 grid grid-cols-2 gap-3">
@@ -168,6 +191,7 @@ export default function App() {
           payments={payments}
           expenses={expenses}
           onOpen={setSplitting}
+          myName={myName}
           person={person}
           nameOf={nameOf}
           onPaid={(t) => {
@@ -224,6 +248,7 @@ export default function App() {
           people={people}
           person={person}
           nameOf={nameOf}
+          myName={myName}
           onClose={() => setSplitting(null)}
           onSave={async (next) => {
             await new Promise((r) => setTimeout(r, 500))
@@ -276,8 +301,43 @@ export default function App() {
         onAdd={addFriends}
       />
 
+      <RenameDialog open={renaming} onOpenChange={setRenaming} name={myName} onSave={setMyName} />
+
       <GlassToaster gather={false} side="top" align="center" title="Avisos" labels={{ less: 'Ver menos', clear: 'Borrar' }} />
     </div>
+  )
+}
+
+function RenameDialog({ open, onOpenChange, name, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; name: string; onSave: (n: string) => void }) {
+  const [value, setValue] = useState(name)
+  const ok = value.trim().length > 0
+  return (
+    <GlassDialog
+      open={open}
+      onOpenChange={(o) => {
+        if (o) setValue(name)
+        onOpenChange(o)
+      }}
+    >
+      <GlassDialogContent tint={0.9}>
+        <GlassDialogTitle>Tu nombre</GlassDialogTitle>
+        <GlassDialogDescription>Así aparecés en los mensajes que mandás al grupo.</GlassDialogDescription>
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={30}
+          autoCapitalize="words"
+          placeholder="Tu nombre"
+          className="mt-4 h-11 w-full rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35"
+        />
+        <GlassDialogFooter>
+          <GlassDialogClose>Cancelar</GlassDialogClose>
+          <GlassDialogClose variant="solid" className="!bg-violet-600" disabled={!ok} onClick={() => ok && onSave(value.trim().replace(/\s+/g, ' '))}>
+            Guardar
+          </GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }
 
@@ -292,6 +352,7 @@ function Accounts({
   onPaid,
   onUndo,
   onOpen,
+  myName,
 }: {
   people: string[]
   bal: Record<string, number>
@@ -303,11 +364,12 @@ function Accounts({
   onPaid: (t: { from: string; to: string; amount: number }) => void
   onUndo: (id: string) => void
   onOpen: (e: Expense) => void
+  myName: string
 }) {
   const [scope, setScope] = useState<'todos' | 'juntadas'>('todos')
   const [open, setOpen] = useState<string | null>(null)
   // The group reads these messages, so you go by your name instead of "Vos".
-  const named = (id: string) => (id === ME ? MY_NAME : nameOf(id))
+  const named = (id: string) => (id === ME ? myName : nameOf(id))
   const max = Math.max(1, ...people.map((id) => Math.abs(bal[id] ?? 0)))
   const outings = expenses.filter((e) => e.participants.length > 1)
   const shareAll = () =>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 export const ME = 'me'
-/** How you appear in messages shared with the group (inside the app you are "Vos"). */
-export const MY_NAME = 'Felipe'
+/** A phone that never opened Split: it asks the person's name and starts with no examples. */
+export const FIRST_RUN = !['split.name', 'split.v3.expenses', 'split.v2.expenses', 'split.v2.friends'].some((k) => localStorage.getItem(k))
 export type Friend = { id: string; name: string; hue: number; phone?: string }
 export type Person = Friend | typeof ME
 /** Money one person put into a shared bill, and what it was for. */
