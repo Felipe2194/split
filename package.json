@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Dividí cuentas con amigos sin hacer cuentas: burbujas que reparten, quién le pasa a quién y mensaje listo para el grupo.",
+  "license": "MIT",
   "homepage": "https://split-hwkg4u.amplify.app",
   "repository": {
     "type": "git",

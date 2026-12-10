@@ -93,3 +93,7 @@ public/sw.js       service worker: instalación y uso sin conexión
 
 - Interfaz con [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) de Bilal Abdullah Gürşen (MIT). Sus archivos están en `src/components/liquid-glass`, sin modificar, con su licencia.
 - Idea de dividir con burbujas inspirada en un concepto de [@heysatya_](https://x.com/heysatya_).
+
+## Licencia
+
+[MIT](LICENSE): podés usar, copiar y modificar Split, también para proyectos propios, manteniendo el aviso de licencia.

@@ -93,3 +93,7 @@ public/sw.js       service worker: installing and offline use
 
 - Interface built with [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) by Bilal Abdullah Gürşen (MIT). Its files live in `src/components/liquid-glass`, unmodified, with their license.
 - The bubble-splitting idea was inspired by a concept by [@heysatya_](https://x.com/heysatya_).
+
+## License
+
+[MIT](LICENSE): use, copy and modify Split, for your own projects too, keeping the license notice.
