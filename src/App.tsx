@@ -31,7 +31,7 @@ import {
 import { shareText } from './share'
 import { GooFilter, SplitSheet } from './SplitSheet'
 import { Welcome } from './Welcome'
-import { LOCALE, plural, t } from './i18n'
+import { CURRENCIES, CURRENCY_CHOICE, LANG_CHOICE, LOCALE, plural, saveRegional, t, type Lang } from './i18n'
 import { useInstall } from './install'
 
 type View = 'gastos' | 'cuentas' | 'amigos'
@@ -114,6 +114,12 @@ export default function App() {
           <h1 className="bg-linear-to-r from-white to-violet-300 bg-clip-text text-[26px] leading-tight font-extrabold tracking-tight text-transparent">Split</h1>
           <p className="truncate text-[12px] text-white/40">{t('Hola, {name}', { name: myName })}</p>
         </div>
+        <button onClick={() => setRenaming(true)} aria-label={t('Ajustes')} className="grid size-10 place-items-center rounded-full text-white/55 transition active:scale-90 active:bg-white/10">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
       </header>
 
       <section className="mx-5 mt-5 grid grid-cols-2 gap-3">
@@ -223,14 +229,14 @@ export default function App() {
         />
       )}
 
-      <div
-        className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] transition duration-300 ${view === 'amigos' ? 'translate-y-28 opacity-0' : ''}`}
-        aria-hidden={view === 'amigos'}
-      >
-        <GlassButton size="xl" material="tinted" tabIndex={view === 'amigos' ? -1 : undefined} className={`${view === 'amigos' ? '' : 'pointer-events-auto'} bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]`} onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
-          {t('Nuevo gasto')}
-        </GlassButton>
-      </div>
+      {/* Only on Gastos, and gone while a sheet is open: the sheets' glass buttons would refract it from behind. */}
+      {view === 'gastos' && !splitting && !adding && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex animate-[rise_.3s_ease-out] justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <GlassButton size="xl" material="tinted" className="pointer-events-auto bg-violet-600 text-white shadow-[0_10px_40px_-8px_rgba(139,92,246,.75)]" onClick={() => setAdding(true)} icon={<Plus size={16} />} iconPosition="start">
+            {t('Nuevo gasto')}
+          </GlassButton>
+        </div>
+      )}
 
       <NewExpense
         open={adding}
@@ -306,7 +312,7 @@ export default function App() {
         friends={friends}
       />
 
-      <RenameDialog open={renaming} onOpenChange={setRenaming} name={myName} onSave={setMyName} />
+      <SettingsDialog open={renaming} onOpenChange={setRenaming} name={myName} onSave={setMyName} />
 
       <GlassToaster gather={false} side="top" align="center" title={t('Avisos')} labels={{ less: t('Ver menos'), clear: t('Borrar') }} />
     </div>
@@ -347,31 +353,79 @@ function InstallBanner() {
   )
 }
 
-function RenameDialog({ open, onOpenChange, name, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; name: string; onSave: (n: string) => void }) {
+const LANG_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', pt: 'Português' }
+
+/** Your name, plus the language and currency when the phone's own aren't the right ones. */
+function SettingsDialog({ open, onOpenChange, name, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; name: string; onSave: (n: string) => void }) {
   const [value, setValue] = useState(name)
+  const [lang, setLang] = useState<Lang | ''>(LANG_CHOICE)
+  const [currency, setCurrency] = useState(CURRENCY_CHOICE)
   const ok = value.trim().length > 0
+  const currencyName = (() => {
+    const names = new Intl.DisplayNames(LOCALE, { type: 'currency' })
+    return (c: string) => `${names.of(c) ?? c} (${c})`
+  })()
+  const field = 'mt-1.5 h-11 w-full appearance-none rounded-2xl bg-white/10 px-4 text-[16px] text-white outline-none'
   return (
     <GlassDialog
       open={open}
       onOpenChange={(o) => {
-        if (o) setValue(name)
+        if (o) {
+          setValue(name)
+          setLang(LANG_CHOICE)
+          setCurrency(CURRENCY_CHOICE)
+        }
         onOpenChange(o)
       }}
     >
       <GlassDialogContent tint={0.9}>
-        <GlassDialogTitle>{t('Tu nombre')}</GlassDialogTitle>
-        <GlassDialogDescription>{t('Así aparecés en los mensajes que mandás al grupo.')}</GlassDialogDescription>
-        <input
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          maxLength={30}
-          autoCapitalize="words"
-          placeholder={t('Tu nombre')}
-          className="mt-4 h-11 w-full rounded-2xl bg-white/10 px-4 text-[16px] outline-none placeholder:text-white/35"
-        />
+        <GlassDialogTitle>{t('Ajustes')}</GlassDialogTitle>
+        <GlassDialogDescription>{t('Tu nombre es como aparecés en los mensajes que mandás al grupo.')}</GlassDialogDescription>
+        <label className="mt-4 block text-[13px] text-white/50">
+          {t('Tu nombre')}
+          <input
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            maxLength={30}
+            autoCapitalize="words"
+            placeholder={t('Tu nombre')}
+            className={`${field} placeholder:text-white/35`}
+          />
+        </label>
+        <label className="mt-3 block text-[13px] text-white/50">
+          {t('Idioma')}
+          <select value={lang} onChange={(e) => setLang(e.target.value as Lang | '')} className={field}>
+            <option value="">{t('Como el teléfono')}</option>
+            {(Object.keys(LANG_NAMES) as Lang[]).map((l) => (
+              <option key={l} value={l}>
+                {LANG_NAMES[l]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="mt-3 block text-[13px] text-white/50">
+          {t('Moneda')}
+          <select value={currency} onChange={(e) => setCurrency(e.target.value)} className={field}>
+            <option value="">{t('Como el teléfono')}</option>
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {currencyName(c)}
+              </option>
+            ))}
+          </select>
+        </label>
         <GlassDialogFooter>
           <GlassDialogClose>{t('Cancelar')}</GlassDialogClose>
-          <GlassDialogClose variant="solid" className="!bg-violet-600" disabled={!ok} onClick={() => ok && onSave(value.trim().replace(/\s+/g, ' '))}>
+          <GlassDialogClose
+            variant="solid"
+            className="!bg-violet-600"
+            disabled={!ok}
+            onClick={() => {
+              if (!ok) return
+              onSave(value.trim().replace(/\s+/g, ' '))
+              if (lang !== LANG_CHOICE || currency !== CURRENCY_CHOICE) setTimeout(() => saveRegional(lang, currency), 150)
+            }}
+          >
             {t('Guardar')}
           </GlassDialogClose>
         </GlassDialogFooter>
