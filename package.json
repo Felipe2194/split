@@ -23,7 +23,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "dev:https": "vite --mode https --port 5443",
-    "i18n:check": "node --experimental-strip-types scripts/i18n-check.mjs"
+    "i18n:check": "node --experimental-strip-types scripts/i18n-check.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -18,7 +18,7 @@ Cargá lo que gastó cada uno y Split te dice quién le transfiere a quién. Sin
 
 1. **Cargá la cuenta.** Quién pagó y cuánto: “la estadía en la casa, 240.000”.
 2. **Sumá a los que participan.** Arrastrás a tus amigos a la burbuja y tocás a cada uno para anotar lo que puso él: María 50.000 de bebida, Mateo 80.000 del asado.
-3. **Listo.** Split reparte el total en partes iguales, te dice quién le pasa a quién (con la menor cantidad de transferencias posible) y arma el mensaje para mandarlo al grupo de WhatsApp.
+3. **Listo.** Split reparte el total en partes iguales, te dice quién le pasa a quién (todos le pagan al que más puso, y él reparte el resto) y arma el mensaje para mandarlo al grupo de WhatsApp.
 
 No hay cuentas de usuario ni contraseñas. Lo único que te pide al abrirla por primera vez es tu nombre, para firmar los mensajes que mandás.
 
@@ -26,7 +26,7 @@ No hay cuentas de usuario ni contraseñas. Lo único que te pide al abrirla por 
 
 - **Burbujas que dividen.** La cuenta es una burbuja; arrastrás a cada amigo adentro y el total se reparte en vivo, con un efecto líquido. Si sacás a alguien, la burbuja se estira y se suelta.
 - **Varios pagan, una sola cuenta.** Cada persona puede tener sus propios gastos dentro de la misma juntada (asado, bebida, nafta…), y el reparto los tiene en cuenta.
-- **Quién le pasa a quién.** Para cada juntada y para todo el grupo, con el mínimo de transferencias: el que más debe le paga al que más tiene que recibir, y así hasta quedar a mano.
+- **Quién le pasa a quién.** Para cada juntada y para todo el grupo: los que deben le pasan su parte entera al que más puso, y si alguien más puso de más, el que más puso le pasa la diferencia. Nadie que debe le paga a dos personas.
 - **Mensaje listo para el grupo.** Con un toque abrís WhatsApp (o cualquier app) con el detalle: lo que puso cada uno y cuánto transfiere cada uno a quién. Se puede mandar el saldo general o el de una juntada en particular.
 - **Saldos con todos.** Cuánto te deben y cuánto debés, a cada amigo, sumando todas las cuentas. Marcás una transferencia como hecha y los saldos se actualizan (y se puede deshacer).
 - **Cuentas saldadas.** Cuando una juntada queda pagada, la marcás como saldada y deja de contar en los saldos.
@@ -57,7 +57,7 @@ Todo queda guardado **solo en tu teléfono** (en el almacenamiento del navegador
 
 - El total de una cuenta es la suma de lo que puso cada uno. Se divide en partes iguales en números enteros; si sobra algún peso, lo absorbe quien pagó primero, así las partes siempre suman exacto.
 - Para cada persona: **lo que puso − su parte**. Si es positivo, recibe; si es negativo, pone.
-- Las transferencias salen de emparejar al que más debe con el que más tiene que recibir, una y otra vez. Así nadie le paga a alguien que a su vez le tiene que pagar a otro.
+- Las transferencias van todas al que más tiene que recibir, y él le pasa a cada uno de los otros que pusieron de más lo que le corresponde. Así cada uno que debe hace una sola transferencia, y los que pusieron de más se arreglan entre ellos (`src/settle.ts`, con pruebas en `tests/`: `npm test`).
 
 ## Para desarrolladores
 
@@ -77,7 +77,8 @@ src/
   SplitSheet.tsx   la cuenta con las burbujas, el editor de gastos y el resumen
   AddFriend.tsx    selector de contactos (agenda importada, contactos del sistema o a mano)
   Welcome.tsx      bienvenida que pide el nombre
-  data.ts          modelo, cálculo de partes, saldos y transferencias, y el mensaje al grupo
+  data.ts          modelo, cálculo de partes, saldos y el mensaje al grupo
+  settle.ts        quién le pasa a quién para quedar a mano
   i18n.ts          idioma, moneda y formato según el teléfono
   i18n.dict.ts     textos en inglés y portugués (la clave es el texto en español)
   vcard.ts         lector de agendas .vcf (iPhone y Android)

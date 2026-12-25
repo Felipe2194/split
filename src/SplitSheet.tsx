@@ -94,6 +94,8 @@ export function SplitSheet({
   // Who sends money to whom to settle this bill alone.
   const transfers = settle(Object.fromEntries(ids.map((id) => [id, net(id)])))
   const compact = vp.keyboard
+  /** The sheet stops below the status bar: iOS blurs anything under it, and the total sits at the top. */
+  const maxH = vp.height - 16 - vp.safeTop
   /** Typing with the keyboard up: the bubbles give way to a strip of everyone's result. */
   const strip = compact && !!editing
   const fingerprint = (ps: string[], cs: Contribution[]) =>
@@ -113,7 +115,7 @@ export function SplitSheet({
     if (!s || !a) return
     const rest = s.scrollHeight - a.offsetHeight
     // The summary scrolls instead of squeezing its bubbles below a readable size.
-    const want = Math.round(Math.max(summary ? 250 : ARENA_MIN, Math.min(ARENA_MAX, vp.height - 16 - rest)))
+    const want = Math.round(Math.max(summary ? 250 : ARENA_MIN, Math.min(ARENA_MAX, maxH - rest)))
     if (Math.abs(want - arenaH) > 2) setArenaH(want)
   })
 
@@ -254,7 +256,7 @@ export function SplitSheet({
         className={`absolute inset-x-2 mx-auto max-w-[440px] rounded-[44px] bg-[#110f17] bg-[radial-gradient(90%_45%_at_50%_0%,rgba(124,58,237,.22),transparent_70%)] ring-1 ring-violet-300/[.12] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white shadow-2xl select-none ${summary ? 'touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]' : 'touch-none overflow-hidden'}`}
         style={{
           bottom: 8,
-          maxHeight: vp.height - 16,
+          maxHeight: maxH,
           paddingBottom: compact ? 12 : undefined,
           transform: shown ? 'translateY(0)' : 'translateY(110%)',
           transition: `transform ${shown ? '.55s' : '.35s'} ${shown ? SPRING : 'cubic-bezier(.4,0,1,1)'}`,
