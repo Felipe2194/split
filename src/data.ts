@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CURRENCY, DECIMAL, GROUP, LOCALE, t } from './i18n'
+import { settle, type Transfer } from './settle'
+
+export { settle, type Transfer }
 
 export const ME = 'me'
 /** A phone that never opened Split: it asks the person's name and starts with no examples. */
@@ -133,26 +136,6 @@ export function balances(ids: string[], expenses: Expense[], payments: Payment[]
   return b
 }
 
-/** Fewest transfers that leave everyone even: biggest debtor pays biggest creditor, repeat. */
-export function settle(b: Record<string, number>) {
-  const debt = Object.entries(b).filter(([, v]) => v < -0.5).map(([id, v]) => ({ id, v: -v }))
-  const cred = Object.entries(b).filter(([, v]) => v > 0.5).map(([id, v]) => ({ id, v }))
-  const out: { from: string; to: string; amount: number }[] = []
-  while (debt.length && cred.length) {
-    debt.sort((a, z) => z.v - a.v)
-    cred.sort((a, z) => z.v - a.v)
-    const d = debt[0]
-    const c = cred[0]
-    const amount = Math.round(Math.min(d.v, c.v))
-    if (amount > 0) out.push({ from: d.id, to: c.id, amount })
-    d.v -= amount
-    c.v -= amount
-    if (d.v < 0.5) debt.shift()
-    if (c.v < 0.5) cred.shift()
-  }
-  return out
-}
-
 export function dayLabel(ts: number) {
   const d = new Date(ts)
   const today = new Date()
@@ -185,8 +168,6 @@ export function formatAmountInput(input: string) {
   const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, GROUP)
   return rest.length ? `${grouped}${DECIMAL}${rest.join('').slice(0, 2)}` : grouped
 }
-
-type Transfer = { from: string; to: string; amount: number }
 
 /** Who sends money to whom to settle one bill on its own. */
 export function billTransfers(e: Pick<Expense, 'participants' | 'payer' | 'contributions'>): Transfer[] {

@@ -18,7 +18,7 @@ Add what everyone spent and Split tells you who pays whom. No sign-up, no server
 
 1. **Add the bill.** Who paid and how much: “the lake house, $480”.
 2. **Bring in who is sharing.** Drag your friends into the bubble and tap each one to note what they put in: Lucy $100 on drinks, Max $160 on the BBQ.
-3. **Done.** Split shares the total evenly, tells you who pays whom (with as few transfers as possible) and writes the message for your group chat.
+3. **Done.** Split shares the total evenly, tells you who pays whom (everyone pays whoever put in the most, and they pass on the rest) and writes the message for your group chat.
 
 There are no accounts or passwords. The only thing it asks the first time is your name, to sign the messages you send.
 
@@ -26,7 +26,7 @@ There are no accounts or passwords. The only thing it asks the first time is you
 
 - **Bubbles that split.** The bill is a bubble; drag each friend in and the total is shared live, with a liquid effect. Pull someone out and the bubble stretches and lets go.
 - **Many payers, one bill.** Each person can have their own expenses inside the same outing (BBQ, drinks, gas…), and the split accounts for all of them.
-- **Who pays whom.** For each outing and for the whole group, with the fewest transfers: the one who owes the most pays the one who is owed the most, until everyone is square.
+- **Who pays whom.** For each outing and for the whole group: everyone who owes pays their whole part to whoever put in the most, and if someone else also put in extra, that person passes them the difference. Nobody who owes pays two people.
 - **A message ready for the group.** One tap opens WhatsApp (or any app) with the details: what everyone put in and how much each one sends to whom. Send the overall balance or one outing on its own.
 - **Balances with everyone.** What you are owed and what you owe, friend by friend, across all bills. Mark a transfer as done and balances update (and it can be undone).
 - **Settled bills.** When an outing is paid off, mark it settled and it stops counting in balances.
@@ -57,7 +57,7 @@ Everything is stored **only on your phone** (in the browser's storage). Split ha
 
 - A bill's total is the sum of what everyone put in. It is split evenly in whole units; any leftover goes to whoever paid first, so the shares always add up exactly.
 - For each person: **what they put in − their share**. Positive, they get money back; negative, they pay.
-- Transfers come from pairing the one who owes the most with the one who is owed the most, again and again. Nobody ends up paying someone who then has to pay someone else.
+- Every transfer goes to whoever is owed the most, who then passes each of the others who put in extra what they are owed. So each person who owes makes a single transfer, and the ones who put in extra settle among themselves (`src/settle.ts`, tested in `tests/`: `npm test`).
 
 ## For developers
 
@@ -77,7 +77,8 @@ src/
   SplitSheet.tsx   the bill with its bubbles, the expense editor and the summary
   AddFriend.tsx    contact picker (imported address book, system contacts or by hand)
   Welcome.tsx      welcome screen that asks for the name
-  data.ts          model, shares, balances and transfers, and the group message
+  data.ts          model, shares, balances and the group message
+  settle.ts        who pays whom to get everyone square
   i18n.ts          language, currency and formats from the phone
   i18n.dict.ts     English and Portuguese texts (keyed by the Spanish text)
   vcard.ts         .vcf address book reader (iPhone and Android)

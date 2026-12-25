@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 export function useVisibleViewport() {
   const read = () => {
     const vv = window.visualViewport
-    return { top: vv?.offsetTop ?? 0, height: vv?.height ?? window.innerHeight }
+    return { top: vv?.offsetTop ?? 0, height: vv?.height ?? window.innerHeight, safeTop: safeAreaTop() }
   }
   const [v, setV] = useState(read)
   useEffect(() => {
@@ -16,12 +16,27 @@ export function useVisibleViewport() {
     const update = () => setV(read())
     vv.addEventListener('resize', update)
     vv.addEventListener('scroll', update)
+    window.addEventListener('orientationchange', update)
     return () => {
       vv.removeEventListener('resize', update)
       vv.removeEventListener('scroll', update)
+      window.removeEventListener('orientationchange', update)
     }
   }, [])
   return { ...v, keyboard: window.innerHeight - v.height > 120 }
+}
+
+/**
+ * Height of the status bar area at the top (the notch or Dynamic Island) when the app runs full
+ * screen. iOS blurs and fades whatever sits under it, so sheets must start below it.
+ */
+function safeAreaTop() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)'
+  document.body.appendChild(probe)
+  const top = parseFloat(getComputedStyle(probe).paddingTop) || 0
+  probe.remove()
+  return top
 }
 
 /** While the sheet is open the page behind it must not scroll (iOS scrolls it to reach an input). */
